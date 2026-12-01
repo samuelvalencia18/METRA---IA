@@ -359,7 +359,232 @@ function mostrarPlano(file) {
 
 }
 
+
+</script>
+
+<script src="./lector.js"></script>
+<script src="./visor.js"></script>
+
+<script>
+
+/* ======================================
+   METRA-IA
+   CONEXION DEL MOTOR Y VISOR DXF
+====================================== */
+
+const mostrarPlanoOriginal = mostrarPlano;
+
+let lectorActivo = null;
+let visorActivo = null;
+let cargaActual = 0;
+
+const resumenDXF = document.createElement("div");
+
+resumenDXF.style.cssText =
+    "margin-top:20px;overflow-x:auto;";
+
+estado.after(resumenDXF);
+
+mostrarPlano = async function(file) {
+
+    const idCarga = ++cargaActual;
+
+    const extension = file.name
+        .split(".").pop().toLowerCase();
+
+    if (visorActivo) {
+
+        visorActivo.destruir();
+        visorActivo = null;
+
+    }
+
+    lectorActivo = null;
+    resumenDXF.replaceChildren();
+    visor.style.display = "flex";
+
+    if (extension !== "dxf") {
+
+        mostrarPlanoOriginal(file);
+        return;
+
+    }
+
+    document.getElementById(
+        "nombreArchivo"
+    ).textContent = file.name;
+
+    if (urlActual) {
+
+        URL.revokeObjectURL(urlActual);
+        urlActual = null;
+
+    }
+
+    estado.textContent =
+        "Procesando archivo DXF...";
+
+    visor.textContent =
+        "Leyendo geometria del plano...";
+
+    try {
+
+        const lector = new LectorDXF();
+
+        const resumen =
+            await lector.cargarArchivo(file);
+
+        if (idCarga !== cargaActual) return;
+
+        if (!resumen.totalEntidades) {
+
+            throw new Error(
+                "No se encontraron entidades compatibles."
+            );
+
+        }
+
+        lectorActivo = lector;
+
+        visorActivo = new VisorDXF(visor);
+
+        const cantidadVisible =
+            visorActivo.cargar(lectorActivo);
+
+        estado.textContent =
+            "Archivo DXF procesado. " +
+            cantidadVisible +
+            " figuras disponibles en el visor.";
+
+        const titulo = document.createElement("h2");
+
+        titulo.textContent =
+            "Diagnostico del plano arquitectonico";
+
+        resumenDXF.appendChild(titulo);
+
+        const datos = [
+
+            ["Archivo", file.name],
+
+            ["Version DXF", resumen.version],
+
+            ["Entidades detectadas",
+             resumen.totalEntidades],
+
+            ["Capas detectadas",
+             resumen.totalCapas],
+
+            ["Figuras visualizadas",
+             cantidadVisible],
+
+            ["Unidad declarada",
+             resumen.unidadDeclarada]
+
+        ];
+
+        const tabla =
+            document.createElement("table");
+
+        for (const [nombre, valor] of datos) {
+
+            const fila = tabla.insertRow();
+
+            fila.insertCell().textContent =
+                nombre;
+
+            fila.insertCell().textContent =
+                valor;
+
+        }
+
+        resumenDXF.appendChild(tabla);
+
+        const tituloCapas =
+            document.createElement("h3");
+
+        tituloCapas.textContent =
+            "Capas de AutoCAD detectadas";
+
+        resumenDXF.appendChild(tituloCapas);
+
+        const tablaCapas =
+            document.createElement("table");
+
+        const encabezado =
+            tablaCapas.createTHead().insertRow();
+
+        for (const texto of [
+            "Capa", "Categoria", "Entidades"
+        ]) {
+
+            const th =
+                document.createElement("th");
+
+            th.textContent = texto;
+
+            encabezado.appendChild(th);
+
+        }
+
+        const cuerpo = tablaCapas.createTBody();
+
+        for (const capa of resumen.capas) {
+
+            const fila = cuerpo.insertRow();
+
+            fila.insertCell().textContent =
+                capa.nombre;
+
+            fila.insertCell().textContent =
+                capa.categoria;
+
+            fila.insertCell().textContent =
+                capa.cantidad;
+
+        }
+
+        resumenDXF.appendChild(tablaCapas);
+
+        const aviso =
+            document.createElement("p");
+
+        aviso.style.cssText =
+            "background:#fff7df;padding:15px;" +
+            "border-radius:8px;color:#805b10;";
+
+        aviso.textContent =
+            "IMPORTANTE: Confirma las unidades " +
+            "del dibujo antes de realizar metrados. " +
+            "La clasificacion por capas es preliminar.";
+
+        resumenDXF.appendChild(aviso);
+
+    } catch (error) {
+
+        if (idCarga !== cargaActual) return;
+
+        if (visorActivo) {
+            visorActivo.destruir();
+            visorActivo = null;
+        }
+
+        lectorActivo = null;
+
+        visor.textContent =
+            "No se pudo visualizar el plano.";
+
+        estado.textContent =
+            "Error: " + error.message;
+
+        console.error(error);
+
+    }
+
+};
+
 </script>
 
 </body>
 </html>
+
