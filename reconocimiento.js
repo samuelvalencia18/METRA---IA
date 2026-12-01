@@ -1,9 +1,10 @@
 
-/* ==========================================
+/* =================================================
    METRA-IA
-   MODULO 04: RECONOCIMIENTO ARQUITECTONICO
-   Version 1.0
-========================================== */
+   MODULO 04: RECONOCIMIENTO Y VALIDACION
+   ARQUITECTONICA
+   Version 2.0
+================================================= */
 
 class ReconocimientoArquitectonico {
 
@@ -11,12 +12,18 @@ class ReconocimientoArquitectonico {
 
         this.lector = lector;
         this.resultados = [];
+
     }
+
+    /* =============================================
+       01. NORMALIZACION DE TEXTOS
+    ============================================= */
 
     normalizar(texto) {
 
-        return texto
+        return String(texto || "")
             .replace(/\\P/g, " ")
+            .replace(/\\~/g, " ")
             .replace(/\\[A-Za-z][^;]*;/g, "")
             .replace(/[{}]/g, "")
             .normalize("NFD")
@@ -24,7 +31,12 @@ class ReconocimientoArquitectonico {
             .replace(/\s+/g, " ")
             .trim()
             .toUpperCase();
+
     }
+
+    /* =============================================
+       02. EXTRACCION DE TEXTOS DEL DXF
+    ============================================= */
 
     extraerTextos() {
 
@@ -45,8 +57,7 @@ class ReconocimientoArquitectonico {
                 .map(d => d.valor)
                 .join("");
 
-            const texto =
-                this.normalizar(contenido);
+            const texto = this.normalizar(contenido);
 
             if (!texto) continue;
 
@@ -58,16 +69,23 @@ class ReconocimientoArquitectonico {
 
                 y: this.lector.numero(e, 20),
 
-                altura:
-                    this.lector.numero(e, 40),
+                altura: Math.abs(
+                    this.lector.numero(e, 40)
+                ),
 
                 capa: e.capa
 
             });
+
         }
 
         return textos;
+
     }
+
+    /* =============================================
+       03. CLASIFICACION ARQUITECTONICA
+    ============================================= */
 
     clasificar(texto) {
 
@@ -81,6 +99,7 @@ class ReconocimientoArquitectonico {
                 nombre: "Primer piso",
                 nivel: 1
             };
+
         }
 
         if (
@@ -93,15 +112,76 @@ class ReconocimientoArquitectonico {
                 nombre: "Segundo piso",
                 nivel: 2
             };
+
         }
 
-        if (/^(TERCER|TERCERO|3ER|3)\s+PISO$/.test(texto)) {
+        if (
+            /^(TERCER|TERCERO|3ER|3)\s+(PISO|NIVEL)$/.test(texto) ||
+            /^(TERCERA PLANTA|PLANTA 3)$/.test(texto)
+        ) {
 
             return {
                 tipo: "PLANTA",
                 nombre: "Tercer piso",
                 nivel: 3
             };
+
+        }
+
+        const ordinales = {
+            CUARTO: 4,
+            QUINTO: 5,
+            SEXTO: 6,
+            SEPTIMO: 7,
+            OCTAVO: 8,
+            NOVENO: 9,
+            DECIMO: 10
+        };
+
+        const ordinal = texto.match(
+            /^(CUARTO|QUINTO|SEXTO|SEPTIMO|OCTAVO|NOVENO|DECIMO)\s+(PISO|NIVEL)$/
+        );
+
+        if (ordinal) {
+
+            const nivel = ordinales[ordinal[1]];
+
+            return {
+                tipo: "PLANTA",
+                nombre: "Piso " + nivel,
+                nivel
+            };
+
+        }
+
+        const pisoNumerico = texto.match(
+            /^(\d+)\s*(?:ER|RO|DO|TO|MO|VO)?\s+(PISO|NIVEL)$|^(PISO|NIVEL|PLANTA)\s+(\d+)$/
+        );
+
+        if (pisoNumerico) {
+
+            const nivel = Number(
+                pisoNumerico[1] || pisoNumerico[4]
+            );
+
+            return {
+                tipo: "PLANTA",
+                nombre: "Piso " + nivel,
+                nivel
+            };
+
+        }
+
+        if (/^SOTANO(?:\s+\d+)?$/.test(texto)) {
+
+            return {
+                tipo: "PLANTA",
+                nombre: texto,
+                nivel: -Number(
+                    texto.match(/\d+/)?.[0] || 1
+                )
+            };
+
         }
 
         if (
@@ -113,6 +193,7 @@ class ReconocimientoArquitectonico {
                 nombre: "Azotea",
                 nivel: null
             };
+
         }
 
         if (/^(ELEVACION|FACHADA)\b/.test(texto)) {
@@ -122,6 +203,7 @@ class ReconocimientoArquitectonico {
                 nombre: texto,
                 nivel: null
             };
+
         }
 
         if (/^(CORTE|SECCION)\s+[A-Z0-9]/.test(texto)) {
@@ -131,22 +213,35 @@ class ReconocimientoArquitectonico {
                 nombre: texto,
                 nivel: null
             };
+
         }
 
-        if (/CUADRO\s+DE\s+VANOS/.test(texto)) {
+        if (
+            /CUADRO\s+(?:DE\s+)?(?:VANOS|PUERTAS|VENTANAS|MAMPARAS)/.test(texto)
+        ) {
 
             let nombre = "Cuadro general de vanos";
 
-            if (/VENTANAS BAJAS/.test(texto)) {
+            if (/VENTANAS?\s+BAJAS?/.test(texto)) {
+
                 nombre = "Ventanas bajas";
-            } else if (/VENTANAS ALTAS/.test(texto)) {
+
+            } else if (/VENTANAS?\s+ALTAS?/.test(texto)) {
+
                 nombre = "Ventanas altas";
+
             } else if (/MAMPARA/.test(texto)) {
+
                 nombre = "Mamparas";
+
             } else if (/PUERTA/.test(texto)) {
+
                 nombre = "Puertas";
+
             } else if (/VENTANA/.test(texto)) {
+
                 nombre = "Ventanas";
+
             }
 
             return {
@@ -154,18 +249,25 @@ class ReconocimientoArquitectonico {
                 nombre,
                 nivel: null
             };
+
         }
 
         return null;
+
     }
 
-   
+    /* =============================================
+       04. VERIFICACION DE TITULOS INFERIORES
+    ============================================= */
+
     esTituloDeBase(t) {
 
         const h = t.altura;
 
         if (!Number.isFinite(h) || h <= 0) {
+
             return false;
+
         }
 
         for (const e of this.lector.entidades) {
@@ -178,22 +280,23 @@ class ReconocimientoArquitectonico {
             const x2 = this.lector.numero(e, 11);
             const y2 = this.lector.numero(e, 21);
 
-            // Verificar que sea una linea horizontal.
+            // Verificar horizontalidad.
 
             if (Math.abs(y2 - y1) > h * 0.20) {
+
                 continue;
+
             }
 
             const largo = Math.abs(x2 - x1);
 
-            // Verificar longitud del subrayado.
-
             if (largo < h * 3) continue;
 
             const yLinea = (y1 + y2) / 2;
+
             const distancia = t.y - yLinea;
 
-            // La linea debe estar debajo del titulo.
+            // La linea debe estar debajo del texto.
 
             if (
                 distancia < h * 0.5 ||
@@ -203,18 +306,22 @@ class ReconocimientoArquitectonico {
             const izquierda = Math.min(x1, x2);
             const derecha = Math.max(x1, x2);
 
-            // Comprobar posicion horizontal.
-
             if (
                 t.x < izquierda - h ||
                 t.x > derecha + h
             ) continue;
 
             return true;
+
         }
 
         return false;
+
     }
+
+    /* =============================================
+       05. RECONOCIMIENTO AUTOMATICO
+    ============================================= */
 
     analizar() {
 
@@ -228,12 +335,31 @@ class ReconocimientoArquitectonico {
                 this.clasificar(t.texto);
 
             if (!clasificacion) continue;
-           
+
+            // Ignorar anotaciones interiores.
+            // Los cuadros de vanos tienen otro criterio.
+
             if (
                 clasificacion.tipo !== "CUADRO DE VANOS" &&
                 !this.esTituloDeBase(t)
-               ) continue;
+            ) continue;
 
+            // Evitar textos repetidos en el mismo lugar.
+
+            const repetido = this.resultados.some(r =>
+
+                r.tipo === clasificacion.tipo &&
+
+                r.nombre === clasificacion.nombre &&
+
+                Math.hypot(
+                    r.x - t.x,
+                    r.y - t.y
+                ) < Math.max(t.altura, 0.000001)
+
+            );
+
+            if (repetido) continue;
 
             this.resultados.push({
 
@@ -246,9 +372,10 @@ class ReconocimientoArquitectonico {
 
                 alturaTexto: t.altura,
 
-                estado: "Por verificar"
+                estado: "Localizado"
 
             });
+
         }
 
         const grupos = {
@@ -266,30 +393,56 @@ class ReconocimientoArquitectonico {
             switch (r.tipo) {
 
                 case "PLANTA":
+
                     grupos.plantas.push(r);
+
                     break;
 
                 case "AZOTEA":
+
                     grupos.azoteas.push(r);
+
                     break;
 
                 case "ELEVACION":
+
                     grupos.elevaciones.push(r);
+
                     break;
 
                 case "CORTE":
+
                     grupos.cortes.push(r);
+
                     break;
 
                 case "CUADRO DE VANOS":
+
                     grupos.cuadros.push(r);
+
                     break;
+
             }
+
         }
 
         grupos.plantas.sort(
-            (a,b) => a.nivel - b.nivel
+            (a, b) => a.nivel - b.nivel
         );
+
+        // Excluir encabezado general cuando
+        // existen cuadros independientes.
+
+        const cuadrosEspecificos =
+            grupos.cuadros.filter(c =>
+                c.nombre !== "Cuadro general de vanos"
+            );
+
+        if (cuadrosEspecificos.length) {
+
+            grupos.cuadros = cuadrosEspecificos;
+
+        }
 
         return {
 
@@ -298,537 +451,795 @@ class ReconocimientoArquitectonico {
             totalTextos: textos.length,
 
             totalDetectados:
-                this.resultados.length,
+
+                grupos.plantas.length +
+                grupos.azoteas.length +
+                grupos.elevaciones.length +
+                grupos.cortes.length +
+                grupos.cuadros.length,
 
             advertencias: [
 
-                "Reconocimiento preliminar por titulos.",
+                "Reconocimiento preliminar por títulos.",
 
-                "Verificar titulos repetidos.",
+                "Verificar geometría y dimensiones.",
 
-                "Aun no se delimitan las plantas.",
+                "Confirmar las unidades del dibujo.",
 
-                "Los cuadros de vanos aun no se interpretan.",
-
-                "No se han calculado metrados."
+                "Los metrados todavía no se calculan."
 
             ]
+
         };
+
     }
+
+    /* =============================================
+       06. DETECCION DE COTAS
+    ============================================= */
+
+    analizarCotas() {
+
+        const cotas = this.lector.entidades.filter(
+            e => e.tipo === "DIMENSION"
+        );
+
+        let horizontales = 0;
+        let verticales = 0;
+        let inclinadas = 0;
+
+        for (const c of cotas) {
+
+            const tipo =
+                this.lector.numero(c, 70) & 7;
+
+            if (tipo !== 0 && tipo !== 1) {
+
+                continue;
+
+            }
+
+            const dx =
+
+                this.lector.numero(c, 14) -
+                this.lector.numero(c, 13);
+
+            const dy =
+
+                this.lector.numero(c, 24) -
+                this.lector.numero(c, 23);
+
+            const longitud = Math.hypot(dx, dy);
+
+            if (
+                !Number.isFinite(longitud) ||
+                longitud <= 0
+            ) continue;
+
+            const angulo = tipo === 0
+
+                ? this.lector.numero(c, 50) *
+                    Math.PI / 180
+
+                : Math.atan2(dy, dx);
+
+            if (Math.abs(Math.sin(angulo)) < 0.1) {
+
+                horizontales++;
+
+            } else if (
+                Math.abs(Math.cos(angulo)) < 0.1
+            ) {
+
+                verticales++;
+
+            } else {
+
+                inclinadas++;
+
+            }
+
+        }
+
+        return {
+
+            total: cotas.length,
+            horizontales,
+            verticales,
+            inclinadas
+
+        };
+
+    }
+
+    /* =============================================
+       07. SIMBOLOS DE VALIDACION
+    ============================================= */
+
+    obtenerSimbolo(estado) {
+
+        const simbolos = {
+
+            cumple: `
+
+                <svg viewBox="0 0 32 32"
+                     width="22" height="22">
+
+                    <path
+                        d="M27 14 A12 12 0 1 1 21 5"
+                        stroke="#75b900"
+                        stroke-width="3"
+                        fill="none"
+                        stroke-linecap="round"/>
+
+                    <path
+                        d="M10 15 L15 21 L28 7"
+                        stroke="#75b900"
+                        stroke-width="4"
+                        fill="none"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"/>
+
+                </svg>
+
+            `,
+
+            pendiente: `
+
+                <svg viewBox="0 0 24 24"
+                     width="22" height="22">
+
+                    <path
+                        d="M12 3 L22 21 H2 Z"
+                        fill="none"
+                        stroke="#d97706"
+                        stroke-width="2"
+                        stroke-linejoin="round"/>
+
+                    <path
+                        d="M12 9 V14 M12 17 V18"
+                        stroke="#d97706"
+                        stroke-width="2"
+                        stroke-linecap="round"/>
+
+                </svg>
+
+            `,
+
+            falta: `
+
+                <svg viewBox="0 0 24 24"
+                     width="22" height="22">
+
+                    <circle
+                        cx="12" cy="12" r="9"
+                        fill="none"
+                        stroke="#dc2626"
+                        stroke-width="2"/>
+
+                    <path
+                        d="M8 8 L16 16 M16 8 L8 16"
+                        stroke="#dc2626"
+                        stroke-width="2"
+                        stroke-linecap="round"/>
+
+                </svg>
+
+            `
+
+        };
+
+        return simbolos[estado] || simbolos.pendiente;
+
+    }
+
+    /* =============================================
+       08. PANEL DE RECONOCIMIENTO Y VALIDACION
+    ============================================= */
 
     mostrar(contenedor) {
 
- 
-mostrar(contenedor) {
+        const resultado = this.analizar();
 
-    const resultado = this.analizar();
-    const entidades = this.lector.entidades;
+        const cotas = this.analizarCotas();
 
-    const panel = document.createElement("div");
-
-    panel.style.cssText =
-        "background:#f0f7ff;padding:12px;" +
-        "border:1px solid #bfd7ed;" +
-        "border-radius:10px;font-size:12px;";
-
-    const titulo = document.createElement("h2");
-
-    titulo.textContent =
-        "Reconocimiento y validación";
-
-    titulo.style.cssText =
-        "font-size:16px;margin:0 0 10px;";
-
-    panel.appendChild(titulo);
-
-    // SIMBOLOS DE VALIDACION
-
-    const simbolos = {
-
-        cumple: `
-        <svg viewBox="0 0 32 32" width="22" height="22">
-            <path d="M27 14 A12 12 0 1 1 21 5"
-                stroke="#75b900" stroke-width="3"
-                fill="none" stroke-linecap="round"/>
-            <path d="M10 15 L15 21 L28 7"
-                stroke="#75b900" stroke-width="4"
-                fill="none" stroke-linecap="round"
-                stroke-linejoin="round"/>
-        </svg>`,
-
-        pendiente: `
-        <svg viewBox="0 0 24 24" width="22" height="22">
-            <path d="M12 3 L22 21 H2 Z"
-                fill="none" stroke="#d97706"
-                stroke-width="2"/>
-            <path d="M12 9 V14 M12 17 V18"
-                stroke="#d97706" stroke-width="2"
-                stroke-linecap="round"/>
-        </svg>`,
-
-        falta: `
-        <svg viewBox="0 0 24 24" width="22" height="22">
-            <circle cx="12" cy="12" r="9"
-                fill="none" stroke="#dc2626"
-                stroke-width="2"/>
-            <path d="M8 8 L16 16 M16 8 L8 16"
-                stroke="#dc2626" stroke-width="2"
-                stroke-linecap="round"/>
-        </svg>`
-    };
-
-    const registros = [];
-
-    // CREAR GRUPOS
-
-    const grupo = (nombre) => {
-
-        const h = document.createElement("h3");
-
-        h.textContent = nombre;
-
-        h.style.cssText =
-            "font-size:13px;margin:12px 0 5px;";
-
-        panel.appendChild(h);
-    };
-
-    // CREAR FILAS DE VALIDACION
-
-    const fila = (nombre, estado, detalle) => {
-
-        const caja = document.createElement("div");
-
-        caja.style.cssText =
-            "background:white;padding:7px 9px;" +
-            "margin:4px 0;border-radius:6px;" +
-            "display:flex;align-items:center;" +
-            "justify-content:space-between;gap:8px;";
-
-        const texto = document.createElement("span");
-
-        texto.textContent = nombre;
-
-        const icono = document.createElement("span");
-
-        icono.style.cssText =
-            "display:flex;flex-shrink:0;";
-
-        icono.innerHTML = simbolos[estado];
-
-        icono.title = detalle;
-
-        icono.setAttribute("role", "img");
-
-        icono.setAttribute(
-            "aria-label", detalle
+        const anterior = contenedor.querySelector(
+            "#validacionArquitectonica"
         );
 
-        caja.title = detalle;
+        if (anterior) anterior.remove();
 
-        caja.appendChild(texto);
-        caja.appendChild(icono);
+        const panel = document.createElement("div");
 
-        panel.appendChild(caja);
+        panel.id = "validacionArquitectonica";
 
-        registros.push({
-            nombre,
-            estado,
-            detalle
-        });
+        panel.style.cssText =
 
-        return icono;
-    };
+            "background:#f0f7ff;" +
+            "padding:12px;" +
+            "border:1px solid #bfd7ed;" +
+            "border-radius:10px;" +
+            "font-size:12px;" +
+            "margin:0 0 10px;";
 
-    // PLANTAS ARQUITECTONICAS
+        const titulo = document.createElement("h2");
 
-    grupo(
-        "Plantas arquitectónicas (" +
-        resultado.plantas.length + ")"
-    );
+        titulo.textContent =
+            "Reconocimiento y validación";
 
-    if (resultado.plantas.length) {
+        titulo.style.cssText =
+            "font-size:16px;margin:0 0 10px;";
 
-        for (const p of resultado.plantas) {
+        panel.appendChild(titulo);
 
-            fila(
-                p.nombre,
-                "cumple",
-                "Título de planta localizado"
+        /* CREAR ENCABEZADOS */
+
+        const grupo = nombre => {
+
+            const h = document.createElement("h3");
+
+            h.textContent = nombre;
+
+            h.style.cssText =
+                "font-size:13px;" +
+                "margin:10px 0 5px;";
+
+            panel.appendChild(h);
+
+        };
+
+        /* CREAR FILAS */
+
+        const fila = (nombre, estado, detalle) => {
+
+            const caja = document.createElement("div");
+
+            caja.style.cssText =
+
+                "background:white;" +
+                "padding:6px 9px;" +
+                "margin:4px 0;" +
+                "border-radius:6px;" +
+                "display:flex;" +
+                "align-items:center;" +
+                "justify-content:space-between;" +
+                "gap:8px;";
+
+            const texto =
+                document.createElement("span");
+
+            texto.textContent = nombre;
+
+            texto.style.cssText =
+                "font-size:12px;line-height:1.4;";
+
+            const icono =
+                document.createElement("span");
+
+            icono.style.cssText =
+                "display:flex;flex-shrink:0;";
+
+            icono.innerHTML =
+                this.obtenerSimbolo(estado);
+
+            icono.title = detalle;
+
+            icono.setAttribute("role", "img");
+
+            icono.setAttribute(
+                "aria-label", detalle
             );
-        }
 
-    } else {
+            caja.title = detalle;
 
-        fila(
-            "Plantas no identificadas",
-            "falta",
-            "Se requiere una planta arquitectónica"
-        );
-    }
+            caja.appendChild(texto);
+            caja.appendChild(icono);
 
-    // AZOTEAS
+            panel.appendChild(caja);
 
-    grupo("Azoteas (" + resultado.azoteas.length + ")");
+            return icono;
 
-    if (resultado.azoteas.length) {
+        };
 
-        for (const a of resultado.azoteas) {
+        /* =========================================
+           PLANTAS ARQUITECTONICAS
+        ========================================= */
 
-            fila(
-                a.nombre,
-                "cumple",
-                "Título de azotea localizado"
-            );
-        }
+        grupo(
 
-    } else {
+            "Plantas arquitectónicas (" +
+            resultado.plantas.length + ")"
 
-        fila(
-            "No identificada",
-            "pendiente",
-            "Verificar si corresponde al proyecto"
-        );
-    }
-
-    // CORTES Y ELEVACIONES
-
-    grupo("Cortes y elevaciones");
-
-    for (const e of resultado.elevaciones) {
-
-        fila(
-            e.nombre,
-            "cumple",
-            "Título de elevación localizado"
-        );
-    }
-
-    for (const c of resultado.cortes) {
-
-        fila(
-            c.nombre,
-            "cumple",
-            "Título de corte localizado"
-        );
-    }
-
-    if (!resultado.cortes.length) {
-
-        fila(
-            "Cortes arquitectónicos",
-            "pendiente",
-            "Verificar alturas mediante otra fuente"
-        );
-    }
-
-    if (!resultado.elevaciones.length) {
-
-        fila(
-            "Elevaciones",
-            "pendiente",
-            "Verificar si son necesarias"
-        );
-    }
-
-    // CUADROS DE VANOS
-
-    const cuadros = resultado.cuadros.filter(
-        c => c.nombre !== "Cuadro general de vanos"
-    );
-
-    grupo("Cuadros de vanos (" + cuadros.length + ")");
-
-    if (cuadros.length) {
-
-        for (const c of cuadros) {
-
-            fila(
-                c.nombre,
-                "cumple",
-                "Título del cuadro localizado"
-            );
-        }
-
-    } else {
-
-        fila(
-            "Cuadros de puertas y ventanas",
-            "pendiente",
-            "Dimensiones de vanos por verificar"
-        );
-    }
-
-    // INFORMACION TECNICA
-
-    grupo("Información técnica");
-
-    const cotas = entidades.filter(
-        e => e.tipo === "DIMENSION"
-    );
-
-    let horizontales = 0;
-    let verticales = 0;
-
-    for (const c of cotas) {
-
-        const tipo =
-            this.lector.numero(c, 70) & 7;
-
-        // Solo cotas lineales y alineadas.
-
-        if (tipo !== 0 && tipo !== 1) continue;
-
-        const dx =
-            this.lector.numero(c, 14) -
-            this.lector.numero(c, 13);
-
-        const dy =
-            this.lector.numero(c, 24) -
-            this.lector.numero(c, 23);
-
-        const longitud = Math.hypot(dx, dy);
-
-        if (longitud <= 0) continue;
-
-        const angulo = tipo === 0
-            ? this.lector.numero(c, 50) *
-                Math.PI / 180
-            : Math.atan2(dy, dx);
-
-        if (Math.abs(Math.sin(angulo)) < 0.1) {
-            horizontales++;
-        }
-
-        if (Math.abs(Math.cos(angulo)) < 0.1) {
-            verticales++;
-        }
-    }
-
-    fila(
-        "Cotas horizontales",
-        horizontales ? "cumple" : "pendiente",
-        horizontales + " cotas horizontales localizadas"
-    );
-
-    fila(
-        "Cotas verticales",
-        verticales ? "cumple" : "pendiente",
-        verticales + " cotas verticales localizadas"
-    );
-
-    // CONFIRMACION DE UNIDADES
-
-    const unidadIcono = fila(
-        "Unidades del dibujo",
-        "pendiente",
-        "Confirma la unidad geométrica real"
-    );
-
-    const unidad = document.createElement("select");
-
-    unidad.style.cssText =
-        "width:100%;padding:8px;" +
-        "border:1px solid #bfd7ed;" +
-        "border-radius:6px;background:white;";
-
-    unidad.setAttribute(
-        "aria-label", "Unidad del dibujo"
-    );
-
-    unidad.innerHTML = `
-        <option value="">Confirmar unidades</option>
-        <option value="m">Metros (m)</option>
-        <option value="cm">Centímetros (cm)</option>
-        <option value="mm">Milímetros (mm)</option>
-    `;
-
-    panel.appendChild(unidad);
-
-    // ALTURAS DE MUROS
-
-    fila(
-        "Alturas de muros",
-        "pendiente",
-        "Extraer y verificar alturas de cada nivel"
-    );
-
-    // CUADRO DE ACABADOS
-
-    const textos = this.extraerTextos();
-
-    const acabados = textos.some(
-        t => /CUADRO\s+DE\s+ACABADOS/.test(t.texto)
-    );
-
-    fila(
-        "Cuadro de acabados",
-        acabados ? "cumple" : "pendiente",
-        acabados
-            ? "Título del cuadro localizado"
-            : "Materiales y acabados por confirmar"
-    );
-
-    // LEYENDA
-
-    const leyenda = document.createElement("div");
-
-    leyenda.style.cssText =
-        "display:flex;flex-wrap:wrap;gap:9px;" +
-        "margin:12px 0;font-size:10px;";
-
-    leyenda.innerHTML = `
-        <span style="color:#659b00">
-            ✓ Localizado
-        </span>
-        <span style="color:#d97706">
-            △ Por verificar
-        </span>
-        <span style="color:#dc2626">
-            × No localizado
-        </span>
-    `;
-
-    panel.appendChild(leyenda);
-
-    // ESTADO GENERAL
-
-    const estadoGeneral = document.createElement("div");
-
-    estadoGeneral.style.cssText =
-        "background:#fff7df;color:#805b10;" +
-        "padding:10px;border-radius:7px;" +
-        "font-size:12px;margin-top:8px;";
-
-    panel.appendChild(estadoGeneral);
-
-    const boton = document.createElement("button");
-
-    boton.textContent = "Generar metrados";
-    boton.disabled = true;
-
-    boton.style.cssText =
-        "width:100%;margin-top:10px;" +
-        "opacity:0.5;cursor:not-allowed;";
-
-    panel.appendChild(boton);
-
-    // ACTUALIZACION DINAMICA
-
-    const actualizar = () => {
-
-        unidadIcono.innerHTML = unidad.value
-            ? simbolos.cumple
-            : simbolos.pendiente;
-
-        unidadIcono.setAttribute(
-            "aria-label",
-            unidad.value
-                ? "Unidad confirmada por el usuario"
-                : "Unidad pendiente de confirmación"
         );
 
-        unidadIcono.title = unidad.value
-            ? "Unidad confirmada por el usuario"
-            : "Unidad pendiente de confirmación";
+        if (resultado.plantas.length) {
 
-        this.lector.unidadConfirmada =
-            unidad.value || null;
+            for (const p of resultado.plantas) {
 
-        if (!resultado.plantas.length) {
+                fila(
 
-            estadoGeneral.textContent =
-                "No se identificaron plantas. " +
-                "Revisar el archivo arquitectónico.";
+                    p.nombre,
 
-        } else if (!unidad.value) {
+                    "cumple",
 
-            estadoGeneral.textContent =
-                "Proyecto reconocido. " +
-                "Confirma las unidades del dibujo.";
+                    "Título de planta localizado"
+
+                );
+
+            }
 
         } else {
 
-            estadoGeneral.textContent =
-                "Unidades confirmadas. " +
-                "Pendiente verificar geometría, " +
-                "alturas y dimensiones de vanos.";
-        }
-    };
+            fila(
 
-    unidad.addEventListener("change", actualizar);
+                "Plantas no identificadas",
 
-    actualizar();
+                "falta",
 
-    contenedor.appendChild(panel);
+                "Se requiere identificar las plantas"
 
-    return resultado;
-}
-];
+            );
 
-        for (const [nombre, elementos] of grupos) {
-
-            const encabezado =
-                document.createElement("h3");
-
-            encabezado.textContent =
-                nombre + " (" + elementos.length + ")";
-
-            panel.appendChild(encabezado);
-
-            if (!elementos.length) {
-
-                const aviso =
-                    document.createElement("p");
-
-                aviso.textContent =
-                    "No se encontraron titulos compatibles.";
-
-                panel.appendChild(aviso);
-
-                continue;
-            }
-
-            for (const elemento of elementos) {
-
-                const fila =
-                    document.createElement("div");
-
-                fila.style.cssText =
-                    "background:white;padding:12px;" +
-                    "margin:7px 0;border-radius:7px;" +
-                    "border-left:4px solid #1769bd;";
-
-                fila.textContent =
-                    elemento.nombre +
-                    " | Titulo detectado";
-
-                panel.appendChild(fila);
-            }
         }
 
-        const aviso = document.createElement("p");
+        /* =========================================
+           AZOTEAS
+        ========================================= */
 
-        aviso.style.cssText =
-            "background:#fff7df;padding:12px;" +
-            "border-radius:7px;color:#805b10;";
+        grupo(
+            "Azoteas (" +
+            resultado.azoteas.length + ")"
+        );
 
-        aviso.textContent =
-            "Deteccion preliminar. " +
-            "Se requiere validar la geometria " +
-            "antes de generar metrados.";
+        if (resultado.azoteas.length) {
 
-        panel.appendChild(aviso);
+            for (const a of resultado.azoteas) {
+
+                fila(
+
+                    a.nombre,
+
+                    "cumple",
+
+                    "Título de azotea localizado"
+
+                );
+
+            }
+
+        } else {
+
+            fila(
+
+                "Azotea no identificada",
+
+                "pendiente",
+
+                "Verificar si corresponde al proyecto"
+
+            );
+
+        }
+
+        /* =========================================
+           CORTES Y ELEVACIONES
+        ========================================= */
+
+        grupo("Cortes y elevaciones");
+
+        for (const e of resultado.elevaciones) {
+
+            fila(
+
+                e.nombre,
+
+                "cumple",
+
+                "Título de elevación localizado"
+
+            );
+
+        }
+
+        for (const c of resultado.cortes) {
+
+            fila(
+
+                c.nombre,
+
+                "cumple",
+
+                "Título de corte localizado"
+
+            );
+
+        }
+
+        if (!resultado.cortes.length) {
+
+            fila(
+
+                "Cortes arquitectónicos",
+
+                "pendiente",
+
+                "Verificar alturas mediante otra fuente"
+
+            );
+
+        }
+
+        if (!resultado.elevaciones.length) {
+
+            fila(
+
+                "Elevaciones",
+
+                "pendiente",
+
+                "Verificar si corresponden al proyecto"
+
+            );
+
+        }
+
+        /* =========================================
+           CUADROS DE VANOS
+        ========================================= */
+
+        grupo(
+
+            "Cuadros de vanos (" +
+            resultado.cuadros.length + ")"
+
+        );
+
+        if (resultado.cuadros.length) {
+
+            for (const c of resultado.cuadros) {
+
+                fila(
+
+                    c.nombre,
+
+                    "cumple",
+
+                    "Título del cuadro localizado"
+
+                );
+
+            }
+
+        } else {
+
+            fila(
+
+                "Cuadros de puertas y ventanas",
+
+                "pendiente",
+
+                "Dimensiones de vanos por verificar"
+
+            );
+
+        }
+
+        /* =========================================
+           INFORMACION TECNICA
+        ========================================= */
+
+        grupo("Información técnica");
+
+        fila(
+
+            "Cotas horizontales",
+
+            cotas.horizontales
+                ? "cumple"
+                : "pendiente",
+
+            cotas.horizontales +
+                " cotas horizontales localizadas"
+
+        );
+
+        fila(
+
+            "Cotas verticales",
+
+            cotas.verticales
+                ? "cumple"
+                : "pendiente",
+
+            cotas.verticales +
+                " cotas verticales localizadas"
+
+        );
+
+        /* =========================================
+           CONFIRMACION DE UNIDADES
+        ========================================= */
+
+        const unidadIcono = fila(
+
+            "Unidades del dibujo",
+
+            "pendiente",
+
+            "Confirmar unidades geométricas reales"
+
+        );
+
+        const unidad =
+            document.createElement("select");
+
+        unidad.id = "unidadMetrado";
+
+        unidad.style.cssText =
+
+            "width:100%;" +
+            "padding:8px;" +
+            "font-size:12px;" +
+            "border:1px solid #bfd7ed;" +
+            "border-radius:6px;" +
+            "background:white;" +
+            "margin-bottom:6px;";
+
+        unidad.setAttribute(
+            "aria-label", "Unidad del dibujo"
+        );
+
+        unidad.innerHTML = `
+
+            <option value="">
+                Confirmar unidades
+            </option>
+
+            <option value="m">
+                Metros (m)
+            </option>
+
+            <option value="cm">
+                Centímetros (cm)
+            </option>
+
+            <option value="mm">
+                Milímetros (mm)
+            </option>
+
+        `;
+
+        unidad.value =
+            this.lector.unidadConfirmada || "";
+
+        panel.appendChild(unidad);
+
+        /* =========================================
+           ALTURAS DE MUROS
+        ========================================= */
+
+        fila(
+
+            "Alturas de muros",
+
+            "pendiente",
+
+            "Extraer y verificar alturas por nivel"
+
+        );
+
+        /* =========================================
+           CUADRO DE ACABADOS
+        ========================================= */
+
+        const textos = this.extraerTextos();
+
+        const acabados = textos.some(t =>
+
+            /CUADRO\s+DE\s+ACABADOS/.test(t.texto)
+
+        );
+
+        fila(
+
+            "Cuadro de acabados",
+
+            acabados ? "cumple" : "pendiente",
+
+            acabados
+
+                ? "Título del cuadro localizado"
+
+                : "Materiales y acabados por confirmar"
+
+        );
+
+        /* =========================================
+           LEYENDA DE VALIDACION
+        ========================================= */
+
+        const leyenda =
+            document.createElement("div");
+
+        leyenda.style.cssText =
+
+            "display:flex;" +
+            "flex-wrap:wrap;" +
+            "gap:9px;" +
+            "margin:12px 0;" +
+            "font-size:10px;";
+
+        leyenda.innerHTML = `
+
+            <span style="color:#659b00">
+                ✓ Localizado
+            </span>
+
+            <span style="color:#d97706">
+                △ Por verificar
+            </span>
+
+            <span style="color:#dc2626">
+                × No localizado
+            </span>
+
+        `;
+
+        panel.appendChild(leyenda);
+
+        /* =========================================
+           ESTADO GENERAL DEL PROYECTO
+        ========================================= */
+
+        const estadoGeneral =
+            document.createElement("div");
+
+        estadoGeneral.style.cssText =
+
+            "background:#fff7df;" +
+            "color:#805b10;" +
+            "padding:10px;" +
+            "border-radius:7px;" +
+            "font-size:11px;" +
+            "line-height:1.5;" +
+            "margin-top:8px;";
+
+        estadoGeneral.setAttribute(
+            "aria-live", "polite"
+        );
+
+        panel.appendChild(estadoGeneral);
+
+        /* =========================================
+           BOTON GENERAR METRADOS
+        ========================================= */
+
+        const boton =
+            document.createElement("button");
+
+        boton.id = "generarMetrados";
+
+        boton.textContent = "Generar metrados";
+
+        boton.disabled = true;
+
+        boton.title =
+            "Motor de metrados pendiente de implementación";
+
+        boton.style.cssText =
+
+            "width:100%;" +
+            "margin-top:10px;" +
+            "padding:10px;" +
+            "background:#1769bd;" +
+            "color:white;" +
+            "border:none;" +
+            "border-radius:6px;" +
+            "opacity:0.5;" +
+            "cursor:not-allowed;";
+
+        panel.appendChild(boton);
+
+        /* =========================================
+           ACTUALIZACION DINAMICA
+        ========================================= */
+
+        const actualizar = () => {
+
+            const confirmado = Boolean(unidad.value);
+
+            unidadIcono.innerHTML =
+                this.obtenerSimbolo(
+
+                    confirmado
+                        ? "cumple"
+                        : "pendiente"
+
+                );
+
+            const detalle = confirmado
+
+                ? "Unidad confirmada por el usuario"
+
+                : "Unidad pendiente de confirmación";
+
+            unidadIcono.title = detalle;
+
+            unidadIcono.setAttribute(
+                "aria-label", detalle
+            );
+
+            unidadIcono.parentElement.title = detalle;
+
+            this.lector.unidadConfirmada =
+                unidad.value || null;
+
+            if (!resultado.plantas.length) {
+
+                estadoGeneral.style.background =
+                    "#fee2e2";
+
+                estadoGeneral.style.color =
+                    "#991b1b";
+
+                estadoGeneral.textContent =
+
+                    "No se identificaron plantas. " +
+                    "Revisa los títulos arquitectónicos.";
+
+            } else {
+
+                estadoGeneral.style.background =
+                    "#fff7df";
+
+                estadoGeneral.style.color =
+                    "#805b10";
+
+                if (!confirmado) {
+
+                    estadoGeneral.textContent =
+
+                        "Proyecto reconocido. " +
+                        "Confirma las unidades del dibujo.";
+
+                } else {
+
+                    estadoGeneral.textContent =
+
+                        "Unidades confirmadas. " +
+                        "Pendiente verificar geometría, " +
+                        "alturas y dimensiones de vanos.";
+
+                }
+
+            }
+
+        };
+
+        unidad.addEventListener(
+            "change", actualizar
+        );
+
+        actualizar();
 
         contenedor.appendChild(panel);
 
+        this.lector.reconocimiento =
+            resultado;
+
         return resultado;
+
     }
+
 }
+
+/* =============================================
+   ACTIVAR MODULO METRA-IA
+============================================= */
 
 window.ReconocimientoArquitectonico =
     ReconocimientoArquitectonico;
 
 console.log(
-    "METRA-IA: Reconocimiento arquitectonico disponible."
+    "METRA-IA: Reconocimiento y validación V2.0 activo."
 );
