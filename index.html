@@ -367,6 +367,7 @@ function mostrarPlano(file) {
 <script src="./visor.js"></script>
 <script src="./anotaciones.js"></script>
 <script src="./reconocimiento.js"></script>
+<script src="./estructuras.js"></script>
 
 
 <script>
@@ -569,10 +570,53 @@ mostrarPlano = async function(file) {
     // Ocultar diagnostico tecnico y capas de AutoCAD
     resumenDXF.replaceChildren();
     
-    const reconocimiento =
-        new ReconocimientoArquitectonico(lectorActivo);
 
-    reconocimiento.mostrar(resumenDXF);
+// RECONOCIMIENTO AUTOMATICO DE ESPECIALIDAD
+
+const arquitectura =
+    new ReconocimientoArquitectonico(lectorActivo);
+
+const estructuras =
+    new ReconocimientoEstructural(lectorActivo);
+
+const datosArquitectura = arquitectura.analizar();
+
+const tieneArquitectura =
+    datosArquitectura.plantas.length > 0;
+
+const tieneEstructuras =
+    estructuras.esPlanoEstructural();
+
+resumenDXF.replaceChildren();
+
+if (tieneArquitectura) {
+
+    arquitectura.mostrar(resumenDXF);
+
+}
+
+if (tieneEstructuras) {
+
+    estructuras.mostrar(resumenDXF);
+
+}
+
+if (!tieneArquitectura && !tieneEstructuras) {
+
+    const aviso = document.createElement("p");
+
+    aviso.textContent =
+        "No se pudo identificar la especialidad. " +
+        "Verifica los títulos del plano.";
+
+    aviso.style.cssText =
+        "background:#fff7df;color:#805b10;" +
+        "padding:12px;border-radius:8px;";
+
+    resumenDXF.appendChild(aviso);
+
+}
+
 
 
 
