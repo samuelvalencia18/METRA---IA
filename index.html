@@ -601,6 +601,353 @@ mostrarPlano = async function(file) {
 
 </script>
 
+
+<style>
+
+/* =====================================
+   METRA-IA
+   INTERFAZ COMPACTA DE TRABAJO
+===================================== */
+
+body {
+    background: #e8eef5;
+    margin: 0;
+}
+
+/* CABECERA COMPACTA */
+
+header {
+    height: 56px;
+    padding: 8px 20px;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 25px;
+}
+
+header nav {
+    font-size: 13px;
+}
+
+/* OCULTAR PRESENTACION INICIAL */
+
+.hero {
+    display: none;
+}
+
+#nosotros {
+    display: none;
+}
+
+/* ESPACIO PRINCIPAL */
+
+main.container {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 10px;
+
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, 1fr) 350px;
+
+    grid-template-rows:
+        auto minmax(0, 1fr);
+
+    gap: 10px;
+
+    height: calc(100dvh - 84px);
+}
+
+.card {
+    margin: 0;
+    padding: 12px;
+    border-radius: 8px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.card h2 {
+    font-size: 16px;
+    margin: 0 0 10px;
+}
+
+/* CARGA DE ARCHIVOS EN UNA LINEA */
+
+#procesamiento {
+    grid-column: 1 / -1;
+    padding: 8px 12px;
+}
+
+#procesamiento > h2 {
+    display: none;
+}
+
+.upload {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+.upload > div,
+.upload > h3,
+.upload > p:not(#nombreArchivo) {
+    display: none;
+}
+
+.upload .button {
+    padding: 10px 18px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+#nombreArchivo {
+    margin: 0;
+    font-size: 13px;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* PANEL DEL VISOR CAD */
+
+main.container > section:nth-of-type(2) {
+
+    grid-column: 1;
+    grid-row: 2;
+
+    display: flex;
+    flex-direction: column;
+
+    overflow: hidden;
+}
+
+#visor {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+}
+
+#visor > div {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+#visor canvas {
+    flex: 1;
+    height: 0 !important;
+    min-height: 0;
+}
+
+#visor iframe {
+    width: 100%;
+    height: 100%;
+}
+
+#visor img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+#estado {
+    font-size: 12px;
+    margin: 7px 0 0;
+}
+
+/* BOTONES DEL VISOR */
+
+button {
+    padding: 8px 13px;
+    font-size: 12px;
+}
+
+/* PANEL DERECHO DE METRADOS */
+
+main.container > section:nth-of-type(3) {
+
+    grid-column: 2;
+    grid-row: 2;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+#panelReconocimiento {
+    font-size: 12px;
+}
+
+#panelReconocimiento h2 {
+    font-size: 15px;
+}
+
+#panelReconocimiento h3 {
+    font-size: 13px;
+    margin: 10px 0 5px;
+}
+
+#panelReconocimiento > div {
+    padding: 10px !important;
+    margin-top: 0 !important;
+    margin-bottom: 15px;
+}
+
+table {
+    font-size: 11px;
+}
+
+th, td {
+    padding: 8px 5px;
+}
+
+/* PIE DE PAGINA COMPACTO */
+
+footer {
+    height: 28px;
+    padding: 6px;
+    font-size: 10px;
+    overflow: hidden;
+}
+
+footer br {
+    display: none;
+}
+
+/* ADAPTACION A CELULARES */
+
+@media (max-width: 800px) {
+
+    header {
+        flex-direction: row;
+    }
+
+    header nav {
+        display: none;
+    }
+
+    main.container {
+
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+
+        height: auto;
+    }
+
+    main.container > section:nth-of-type(2) {
+        grid-column: 1;
+        grid-row: 2;
+        height: 65vh;
+    }
+
+    main.container > section:nth-of-type(3) {
+        grid-column: 1;
+        grid-row: 3;
+        overflow: visible;
+    }
+
+    .upload {
+        gap: 8px;
+    }
+
+    .upload .button {
+        padding: 10px;
+    }
+}
+
+</style>
+
+<script>
+
+/* REORGANIZAR EL ESPACIO DE TRABAJO */
+
+const panelResultados = document.querySelector(
+    "main.container > section:nth-of-type(3)"
+);
+
+const panelDetectado = document.getElementById(
+    "panelReconocimiento"
+);
+
+if (
+    panelResultados &&
+    !panelDetectado &&
+    typeof resumenDXF !== "undefined"
+) {
+
+    resumenDXF.id = "panelReconocimiento";
+
+    resumenDXF.style.marginTop = "0";
+
+    panelResultados.prepend(resumenDXF);
+}
+
+/* SIMPLIFICAR EL BOTON DE CARGA */
+
+const botonCarga = document.querySelector(
+    'label[for="archivo"]'
+);
+
+if (botonCarga) {
+
+    botonCarga.textContent = "Abrir plano";
+
+}
+
+/* SIMPLIFICAR LA CABECERA */
+
+const navegacion = document.querySelector(
+    "header nav"
+);
+
+if (navegacion) {
+
+    navegacion.textContent =
+        "Metrados arquitectonicos";
+
+}
+
+/* TITULO DEL VISOR */
+
+const tituloVisor = document.querySelector(
+    "main.container > section:nth-of-type(2) > h2"
+);
+
+if (tituloVisor) {
+
+    tituloVisor.textContent = "Visor arquitectonico";
+
+}
+
+/* TITULO DE RESULTADOS */
+
+const tituloMetrados = document.querySelector(
+    "main.container > section:nth-of-type(3) > h2"
+);
+
+if (tituloMetrados) {
+
+    tituloMetrados.textContent =
+        "Metrados del proyecto";
+
+}
+
+/* PIE DE PAGINA */
+
+document.querySelector("footer").textContent =
+    "METRA-IA | Ingenieria y Tecnologia | 2026";
+
+</script>
+
 </body>
 </html>
+
 
