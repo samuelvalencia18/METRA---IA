@@ -1,696 +1,109 @@
 
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
+
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="METRA-IA, plataforma digital de metrados arquitectónicos para ingeniería civil y construcción.">
-<title>METRA-IA | Metrados Arquitectónicos</title>
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<meta name="description"
+      content="METRA-IA, plataforma digital para el reconocimiento de planos y automatización de metrados de arquitectura y estructuras.">
+
+<meta name="robots" content="index, follow">
+
+<link rel="canonical"
+      href="https://metra-ia.vercel.app/">
+
+<title>METRA-IA | Arquitectura y Estructuras</title>
 
 <style>
+
+/* =========================================
+   METRA-IA
+   INTERFAZ PRINCIPAL V3.0
+========================================= */
+
+:root {
+
+    --azul-oscuro: #0b203c;
+    --azul: #1769bd;
+    --celeste: #38bdf8;
+    --fondo: #e8eef5;
+    --blanco: #ffffff;
+    --texto: #172b45;
+    --borde: #d5e0eb;
+    --verde: #187448;
+
+}
+
 * {
+
     box-sizing: border-box;
+
 }
+
 body {
+
     margin: 0;
-    font-family: Arial, sans-serif;
-    background: #f1f5f9;
-    color: #172b45;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+
 }
+
+/* =========================================
+   CABECERA PRINCIPAL
+========================================= */
+
 header {
-    background: #0b203c;
+
+    height: 56px;
+    background: var(--azul-oscuro);
     color: white;
-    padding: 22px 6%;
+    padding: 8px 20px;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
-}
-.logo {
-    font-size: 30px;
-    font-weight: bold;
-}
-.logo span {
-    color: #38bdf8;
-}
-nav a {
-    color: white;
-    text-decoration: none;
-    margin-left: 18px;
-}
-.hero {
-    background: linear-gradient(125deg,#0b203c,#174c80);
-    color: white;
-    padding: 65px 20px;
-    text-align: center;
-}
-.hero h1 {
-    font-size: clamp(30px,5vw,46px);
-    margin: 0 0 15px;
-}
-.hero p {
-    color: #cbdff5;
-    line-height: 1.7;
-}
-.container {
-    max-width: 1200px;
-    margin: 30px auto;
-    padding: 0 20px;
-}
-.card {
-    background: white;
-    border-radius: 14px;
-    padding: 28px;
-    margin-bottom: 25px;
-    box-shadow: 0 4px 18px #142d4610;
-}
-.upload {
-    border: 2px dashed #94b5d7;
-    border-radius: 12px;
-    background: #f8fbff;
-    text-align: center;
-    padding: 45px 15px;
-}
-button, .button {
-    display: inline-block;
-    background: #1769bd;
-    color: white;
-    border: none;
-    padding: 13px 25px;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 15px;
-    text-decoration: none;
-}
-button:hover, .button:hover {
-    background: #0d4d91;
-}
-input[type="file"] {
-    display: none;
-}
-.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-    gap: 20px;
-}
-.feature {
-    background: #edf5fd;
-    border-radius: 10px;
-    padding: 22px;
-    text-align: center;
-}
-#visor {
-    min-height: 300px;
-    border: 1px solid #dce5ee;
-    border-radius: 8px;
-    background: #f8fafc;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-}
-#visor img {
-    max-width: 100%;
-    max-height: 700px;
-}
-#visor iframe {
-    width: 100%;
-    height: 650px;
-    border: none;
-}
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-th, td {
-    padding: 14px;
-    border-bottom: 1px solid #dbe4ee;
-    text-align: left;
-}
-th {
-    background: #12375d;
-    color: white;
-}
-.table-wrap {
-    overflow-x: auto;
-}
-.status {
-    color: #486581;
-    line-height: 1.6;
-}
-footer {
-    background: #0b203c;
-    color: #b7cce1;
-    text-align: center;
-    padding: 25px;
-}
-@media(max-width:600px) {
-    header {
-        flex-direction: column;
-        gap: 15px;
-    }
-}
-</style>
-</head>
-
-<body>
-
-<header>
-    <div class="logo">METRA<span>-IA</span></div>
-    <nav>
-        <a href="#inicio">Inicio</a>
-        <a href="#procesamiento">Metrados</a>
-        <a href="#nosotros">Nosotros</a>
-    </nav>
-</header>
-
-<section class="hero" id="inicio">
-    <h1>Metrados arquitectónicos digitales</h1>
-    <p>
-        Tecnología aplicada a la ingeniería civil.<br>
-        Transforma tus planos en información para tus proyectos.
-    </p>
-    <a class="button" href="#procesamiento">
-        Comenzar mi proyecto
-    </a>
-</section>
-
-<main class="container">
-
-<section class="card" id="procesamiento">
-
-    <h2>01. Carga tu plano arquitectónico</h2>
-
-    <div class="upload" id="zonaCarga">
-        <div style="font-size:45px;">📐</div>
-        <h3>Selecciona o arrastra tu plano</h3>
-        <p>PDF, DWG, DXF, PNG o JPG</p>
-
-        <label for="archivo" class="button">
-            Seleccionar archivo
-        </label>
-
-        <input type="file" id="archivo"
-        accept=".pdf,.dwg,.dxf,.png,.jpg,.jpeg">
-
-        <p id="nombreArchivo" class="status">
-            Ningún archivo seleccionado
-        </p>
-    </div>
-
-</section>
-
-<section class="card">
-    <h2>02. Visualización del plano</h2>
-
-    <div id="visor">
-        <p class="status">Aquí se mostrará tu plano.</p>
-    </div>
-
-    <p id="estado" class="status">
-        Selecciona un archivo para comenzar.
-    </p>
-</section>
-
-<section class="card">
-    <h2>03. Metrados arquitectónicos</h2>
-
-    <div class="table-wrap">
-    <table>
-        <thead>
-            <tr>
-                <th>Ítem</th>
-                <th>Descripción</th>
-                <th>Unidad</th>
-                <th>Metrado</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr><td>01.01</td><td>Muros y tabiques</td><td>m²</td><td>—</td></tr>
-            <tr><td>01.02</td><td>Tarrajeo interior</td><td>m²</td><td>—</td></tr>
-            <tr><td>01.03</td><td>Tarrajeo exterior</td><td>m²</td><td>—</td></tr>
-            <tr><td>01.04</td><td>Contrapisos</td><td>m²</td><td>—</td></tr>
-            <tr><td>01.05</td><td>Pisos</td><td>m²</td><td>—</td></tr>
-            <tr><td>01.06</td><td>Contrazócalos</td><td>m</td><td>—</td></tr>
-            <tr><td>01.07</td><td>Cielorrasos</td><td>m²</td><td>—</td></tr>
-            <tr><td>01.08</td><td>Puertas</td><td>und</td><td>—</td></tr>
-            <tr><td>01.09</td><td>Ventanas</td><td>und</td><td>—</td></tr>
-            <tr><td>01.10</td><td>Pintura</td><td>m²</td><td>—</td></tr>
-        </tbody>
-    </table>
-    </div>
-
-    <p class="status">
-        Motor de cálculo automático en desarrollo.
-        Los resultados todavía no están disponibles.
-    </p>
-</section>
-
-<section class="card" id="nosotros">
-    <h2>¿Qué es METRA-IA?</h2>
-    <p>
-        METRA-IA es un proyecto tecnológico orientado a
-        la automatización de metrados de arquitectura
-        mediante el procesamiento de planos digitales.
-    </p>
-
-    <div class="grid">
-        <div class="feature">
-            <h3>📐 Arquitectura</h3>
-            <p>Identificación de elementos arquitectónicos.</p>
-        </div>
-        <div class="feature">
-            <h3>🤖 Inteligencia artificial</h3>
-            <p>Reconocimiento inteligente en desarrollo.</p>
-        </div>
-        <div class="feature">
-            <h3>📊 Metrados</h3>
-            <p>Cuantificación de partidas constructivas.</p>
-        </div>
-    </div>
-</section>
-
-</main>
-
-<footer>
-    METRA-IA © 2026 | Ingeniería y Tecnología<br>
-    Versión 1.0 - Prototipo inicial
-</footer>
-
-<script>
-
-const archivo = document.getElementById("archivo");
-const visor = document.getElementById("visor");
-const estado = document.getElementById("estado");
-const zona = document.getElementById("zonaCarga");
-let urlActual = null;
-
-archivo.addEventListener("change", function() {
-    if (this.files.length) {
-        mostrarPlano(this.files[0]);
-    }
-});
-
-zona.addEventListener("dragover", function(e) {
-    e.preventDefault();
-    zona.style.background = "#e0efff";
-});
-
-zona.addEventListener("dragleave", function() {
-    zona.style.background = "#f8fbff";
-});
-
-zona.addEventListener("drop", function(e) {
-    e.preventDefault();
-    zona.style.background = "#f8fbff";
-    if (e.dataTransfer.files.length) {
-        mostrarPlano(e.dataTransfer.files[0]);
-    }
-});
-
-function mostrarPlano(file) {
-
-    const extension = file.name.split(".").pop().toLowerCase();
-
-    document.getElementById("nombreArchivo").textContent =
-        file.name + " | " + (file.size/1024/1024).toFixed(2) + " MB";
-
-    visor.replaceChildren();
-
-    if (urlActual) {
-        URL.revokeObjectURL(urlActual);
-        urlActual = null;
-    }
-
-    if (extension === "pdf") {
-
-        urlActual = URL.createObjectURL(file);
-        const iframe = document.createElement("iframe");
-        iframe.src = urlActual;
-        iframe.title = "Plano arquitectónico PDF";
-        visor.appendChild(iframe);
-
-        estado.textContent =
-            "PDF abierto correctamente en el visor.";
-
-    } else if (["jpg","jpeg","png"].includes(extension)) {
-
-        urlActual = URL.createObjectURL(file);
-        const imagen = document.createElement("img");
-        imagen.src = urlActual;
-        imagen.alt = "Plano arquitectónico";
-        visor.appendChild(imagen);
-
-        estado.textContent =
-            "Imagen del plano seleccionada correctamente.";
-
-    } else if (["dwg","dxf"].includes(extension)) {
-
-        visor.textContent =
-            "Archivo CAD seleccionado.";
-        estado.textContent =
-            "El lector de archivos DWG y DXF aún no está implementado.";
-
-    } else {
-
-        visor.textContent = "Formato no compatible.";
-        estado.textContent = "Selecciona un formato admitido.";
-
-    }
-
-}
-
-
-</script>
-
-
-<script src="./lector.js"></script>
-<script src="./visor.js"></script>
-<script src="./anotaciones.js"></script>
-<script src="./reconocimiento.js"></script>
-<script src="./estructuras.js"></script>
-
-
-<script>
-
-/* ======================================
-   METRA-IA
-   CONEXION DEL MOTOR Y VISOR DXF
-====================================== */
-
-const mostrarPlanoOriginal = mostrarPlano;
-
-let lectorActivo = null;
-let visorActivo = null;
-let cargaActual = 0;
-
-const resumenDXF = document.createElement("div");
-
-resumenDXF.style.cssText =
-    "margin-top:20px;overflow-x:auto;";
-
-estado.after(resumenDXF);
-
-mostrarPlano = async function(file) {
-
-    const idCarga = ++cargaActual;
-
-    const extension = file.name
-        .split(".").pop().toLowerCase();
-
-    if (visorActivo) {
-
-        visorActivo.destruir();
-        visorActivo = null;
-
-    }
-
-    lectorActivo = null;
-    resumenDXF.replaceChildren();
-    visor.style.display = "flex";
-
-    if (extension !== "dxf") {
-
-        mostrarPlanoOriginal(file);
-        return;
-
-    }
-
-    document.getElementById(
-        "nombreArchivo"
-    ).textContent = file.name;
-
-    if (urlActual) {
-
-        URL.revokeObjectURL(urlActual);
-        urlActual = null;
-
-    }
-
-    estado.textContent =
-        "Procesando archivo DXF...";
-
-    visor.textContent =
-        "Leyendo geometria del plano...";
-
-    try {
-
-        const lector = new LectorDXF();
-
-        const resumen =
-            await lector.cargarArchivo(file);
-
-        if (idCarga !== cargaActual) return;
-
-        if (!resumen.totalEntidades) {
-
-            throw new Error(
-                "No se encontraron entidades compatibles."
-            );
-
-        }
-
-        lectorActivo = lector;
-
-        visorActivo = new VisorDXF(visor);
-
-        const cantidadVisible =
-            visorActivo.cargar(lectorActivo);
-
-        estado.textContent =
-            "Archivo DXF procesado. " +
-            cantidadVisible +
-            " figuras disponibles en el visor.";
-
-        const titulo = document.createElement("h2");
-
-        titulo.textContent =
-            "Diagnostico del plano arquitectonico";
-
-        resumenDXF.appendChild(titulo);
-
-        const datos = [
-
-            ["Archivo", file.name],
-
-            ["Version DXF", resumen.version],
-
-            ["Entidades detectadas",
-             resumen.totalEntidades],
-
-            ["Capas detectadas",
-             resumen.totalCapas],
-
-            ["Figuras visualizadas",
-             cantidadVisible],
-
-            ["Unidad declarada",
-             resumen.unidadDeclarada]
-
-        ];
-
-        const tabla =
-            document.createElement("table");
-
-        for (const [nombre, valor] of datos) {
-
-            const fila = tabla.insertRow();
-
-            fila.insertCell().textContent =
-                nombre;
-
-            fila.insertCell().textContent =
-                valor;
-
-        }
-
-        resumenDXF.appendChild(tabla);
-
-        const tituloCapas =
-            document.createElement("h3");
-
-        tituloCapas.textContent =
-            "Capas de AutoCAD detectadas";
-
-        resumenDXF.appendChild(tituloCapas);
-
-        const tablaCapas =
-            document.createElement("table");
-
-        const encabezado =
-            tablaCapas.createTHead().insertRow();
-
-        for (const texto of [
-            "Capa", "Categoria", "Entidades"
-        ]) {
-
-            const th =
-                document.createElement("th");
-
-            th.textContent = texto;
-
-            encabezado.appendChild(th);
-
-        }
-
-        const cuerpo = tablaCapas.createTBody();
-
-        for (const capa of resumen.capas) {
-
-            const fila = cuerpo.insertRow();
-
-            fila.insertCell().textContent =
-                capa.nombre;
-
-            fila.insertCell().textContent =
-                capa.categoria;
-
-            fila.insertCell().textContent =
-                capa.cantidad;
-
-        }
-
-        resumenDXF.appendChild(tablaCapas);
-
-        const aviso =
-            document.createElement("p");
-
-        aviso.style.cssText =
-            "background:#fff7df;padding:15px;" +
-            "border-radius:8px;color:#805b10;";
-
-        aviso.textContent =
-            "IMPORTANTE: Confirma las unidades " +
-            "del dibujo antes de realizar metrados. " +
-            "La clasificacion por capas es preliminar.";
-
-
-
-    resumenDXF.appendChild(aviso);
-
-    // Ocultar diagnostico tecnico y capas de AutoCAD
-    resumenDXF.replaceChildren();
-    
-
-// RECONOCIMIENTO AUTOMATICO DE ESPECIALIDAD
-
-const arquitectura =
-    new ReconocimientoArquitectonico(lectorActivo);
-
-const estructuras =
-    new ReconocimientoEstructural(lectorActivo);
-
-const datosArquitectura = arquitectura.analizar();
-
-const tieneArquitectura =
-    datosArquitectura.plantas.length > 0;
-
-const tieneEstructuras =
-    estructuras.esPlanoEstructural();
-
-resumenDXF.replaceChildren();
-
-if (tieneArquitectura) {
-
-    arquitectura.mostrar(resumenDXF);
-
-}
-
-if (tieneEstructuras) {
-
-    estructuras.mostrar(resumenDXF);
-
-}
-
-if (!tieneArquitectura && !tieneEstructuras) {
-
-    const aviso = document.createElement("p");
-
-    aviso.textContent =
-        "No se pudo identificar la especialidad. " +
-        "Verifica los títulos del plano.";
-
-    aviso.style.cssText =
-        "background:#fff7df;color:#805b10;" +
-        "padding:12px;border-radius:8px;";
-
-    resumenDXF.appendChild(aviso);
-
-}
-
-
-
-
-    } catch (error) {
-
-        if (idCarga !== cargaActual) return;
-
-        if (visorActivo) {
-            visorActivo.destruir();
-            visorActivo = null;
-        }
-
-        lectorActivo = null;
-
-        visor.textContent =
-            "No se pudo visualizar el plano.";
-
-        estado.textContent =
-            "Error: " + error.message;
-
-        console.error(error);
-
-    }
-
-};
-
-</script>
-
-
-<style>
-
-/* =====================================
-   METRA-IA
-   INTERFAZ COMPACTA DE TRABAJO
-===================================== */
-
-body {
-    background: #e8eef5;
-    margin: 0;
-}
-
-/* CABECERA COMPACTA */
-
-header {
-    height: 56px;
-    padding: 8px 20px;
     gap: 15px;
+
 }
 
 .logo {
-    font-size: 25px;
+
+    font-size: 26px;
+    font-weight: bold;
+    letter-spacing: 1px;
+
 }
 
-header nav {
+.logo span {
+
+    color: var(--celeste);
+
+}
+
+.subtitulo {
+
     font-size: 13px;
+    color: #cbd5e1;
+
 }
 
-/* OCULTAR PRESENTACION INICIAL */
-
-.hero {
-    display: none;
-}
-
-#nosotros {
-    display: none;
-}
-
-/* ESPACIO PRINCIPAL */
+/* =========================================
+   ESPACIO PRINCIPAL DE TRABAJO
+========================================= */
 
 main.container {
-    max-width: none;
+
     width: 100%;
-    margin: 0;
+    height: calc(100dvh - 84px);
+
     padding: 10px;
+    margin: 0;
 
     display: grid;
 
@@ -702,67 +115,123 @@ main.container {
 
     gap: 10px;
 
-    height: calc(100dvh - 84px);
 }
 
 .card {
-    margin: 0;
-    padding: 12px;
+
+    background: white;
+    border: 1px solid var(--borde);
     border-radius: 8px;
+    padding: 12px;
     min-width: 0;
     min-height: 0;
+    margin: 0;
+
 }
 
 .card h2 {
+
     font-size: 16px;
     margin: 0 0 10px;
+
 }
 
-/* CARGA DE ARCHIVOS EN UNA LINEA */
+/* =========================================
+   BARRA DE CARGA DE PLANOS
+========================================= */
 
 #procesamiento {
+
     grid-column: 1 / -1;
     padding: 8px 12px;
-}
 
-#procesamiento > h2 {
-    display: none;
 }
 
 .upload {
+
     display: flex;
     align-items: center;
-    text-align: left;
     gap: 12px;
-    padding: 0;
-    border: none;
-    background: transparent;
+    min-width: 0;
+
 }
 
-.upload > div,
-.upload > h3,
-.upload > p:not(#nombreArchivo) {
+input[type="file"] {
+
     display: none;
+
 }
 
-.upload .button {
-    padding: 10px 18px;
-    font-size: 13px;
+button,
+.button {
+
+    background: var(--azul);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 14px;
+
+    font-size: 12px;
+    font-weight: 500;
+
+    cursor: pointer;
+    text-decoration: none;
     white-space: nowrap;
+
+}
+
+button:hover,
+.button:hover {
+
+    background: #105496;
+
+}
+
+button:disabled {
+
+    opacity: 0.5;
+    cursor: not-allowed;
+
 }
 
 #nombreArchivo {
-    margin: 0;
-    font-size: 13px;
+
     flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 12px;
+    color: #486581;
+
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
 }
 
-/* PANEL DEL VISOR CAD */
+#especialidad {
 
-main.container > section:nth-of-type(2) {
+    padding: 8px 10px;
+    border: 1px solid var(--borde);
+    border-radius: 6px;
+    background: #f8fafc;
+    color: var(--texto);
+    font-size: 12px;
+    max-width: 100%;
+
+}
+
+#zonaCarga.arrastrando {
+
+    background: #dbeafe;
+    border-radius: 6px;
+
+}
+
+/* =========================================
+   VISOR ARQUITECTONICO Y ESTRUCTURAL
+========================================= */
+
+#panelVisor {
 
     grid-column: 1;
     grid-row: 2;
@@ -771,227 +240,1643 @@ main.container > section:nth-of-type(2) {
     flex-direction: column;
 
     overflow: hidden;
+
+}
+
+.barraVisor {
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+}
+
+#tipoPlano {
+
+    font-size: 11px;
+    background: #edf5fd;
+    color: #1769bd;
+    padding: 5px 9px;
+    border-radius: 5px;
+
 }
 
 #visor {
+
     flex: 1;
-    min-height: 0;
     width: 100%;
+    min-height: 0;
+
+    background: #101b2d;
+    border-radius: 7px;
     overflow: hidden;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #94a3b8;
+
 }
 
 #visor > div {
+
+    width: 100%;
     height: 100%;
+
     display: flex;
     flex-direction: column;
+
 }
 
 #visor canvas {
+
     flex: 1;
     height: 0 !important;
     min-height: 0;
+    width: 100%;
+
 }
 
 #visor iframe {
+
     width: 100%;
     height: 100%;
+    border: none;
+
 }
 
 #visor img {
+
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
+
+}
+
+.mensajeVisor {
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+
+    gap: 10px;
+    padding: 20px;
+
+    color: #94a3b8;
+    font-size: 13px;
+
 }
 
 #estado {
-    font-size: 12px;
-    margin: 7px 0 0;
+
+    font-size: 11px;
+    margin: 8px 0 0;
+    line-height: 1.5;
+    color: #486581;
+
 }
 
-/* BOTONES DEL VISOR */
+/* =========================================
+   PANEL DERECHO DE RESULTADOS
+========================================= */
 
-button {
-    padding: 8px 13px;
-    font-size: 12px;
-}
-
-/* PANEL DERECHO DE METRADOS */
-
-main.container > section:nth-of-type(3) {
+#panelResultados {
 
     grid-column: 2;
     grid-row: 2;
 
     overflow-y: auto;
     overflow-x: hidden;
+
+    scrollbar-width: thin;
+    scrollbar-color: #b8c9db transparent;
+
 }
 
 #panelReconocimiento {
+
     font-size: 12px;
+
 }
 
 #panelReconocimiento h2 {
+
     font-size: 15px;
+
 }
 
 #panelReconocimiento h3 {
+
     font-size: 13px;
     margin: 10px 0 5px;
+
 }
 
 #panelReconocimiento > div {
-    padding: 10px !important;
+
     margin-top: 0 !important;
-    margin-bottom: 15px;
+
 }
+
+/* =========================================
+   PESTAÑAS DE RESULTADOS
+========================================= */
+
+.pestanas {
+
+    display: flex;
+    gap: 4px;
+    background: #edf2f7;
+    padding: 4px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+
+}
+
+.pestana {
+
+    flex: 1;
+    background: transparent;
+    color: #486581;
+    padding: 8px 4px;
+    font-size: 11px;
+
+}
+
+.pestana:hover {
+
+    background: #dce8f5;
+    color: #1769bd;
+
+}
+
+.pestana.activa {
+
+    background: white;
+    color: #1769bd;
+    font-weight: bold;
+    box-shadow: 0 1px 4px #00000015;
+
+}
+
+.contenidoPestana {
+
+    display: none;
+
+}
+
+.contenidoPestana.activa {
+
+    display: block;
+
+}
+
+/* =========================================
+   TABLAS DE METRADOS
+========================================= */
 
 table {
+
+    width: 100%;
+    border-collapse: collapse;
     font-size: 11px;
+
 }
 
-th, td {
-    padding: 8px 5px;
+th,
+td {
+
+    padding: 9px 5px;
+    border-bottom: 1px solid #dbe4ee;
+    text-align: left;
+
 }
 
-/* PIE DE PAGINA COMPACTO */
+th {
+
+    background: #12375d;
+    color: white;
+    font-weight: 500;
+
+}
+
+td:last-child,
+th:last-child {
+
+    text-align: right;
+
+}
+
+.tablaContenedor {
+
+    overflow-x: auto;
+
+}
+
+.tituloEspecialidad {
+
+    background: #edf5fd;
+    color: #12375d;
+
+    font-size: 12px;
+    font-weight: bold;
+
+    padding: 10px;
+    margin: 12px 0 6px;
+    border-radius: 5px;
+
+}
+
+.aviso {
+
+    background: #fff7df;
+    color: #805b10;
+    padding: 10px;
+    margin: 10px 0;
+
+    border-radius: 6px;
+    font-size: 11px;
+    line-height: 1.5;
+
+}
+
+.exportar {
+
+    background: var(--verde);
+    width: 100%;
+    margin-top: 10px;
+
+}
+
+/* =========================================
+   PIE DE PAGINA
+========================================= */
 
 footer {
+
     height: 28px;
-    padding: 6px;
+    background: var(--azul-oscuro);
+    color: #cbd5e1;
+
     font-size: 10px;
-    overflow: hidden;
+    padding: 6px 15px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
 }
 
-footer br {
-    display: none;
-}
-
-/* ADAPTACION A CELULARES */
+/* =========================================
+   ADAPTACION A CELULARES
+========================================= */
 
 @media (max-width: 800px) {
 
     header {
-        flex-direction: row;
+
+        height: 50px;
+        padding: 8px 12px;
+
     }
 
-    header nav {
-        display: none;
+    .logo {
+
+        font-size: 22px;
+
+    }
+
+    .subtitulo {
+
+        font-size: 10px;
+
     }
 
     main.container {
 
         grid-template-columns: 1fr;
         grid-template-rows: auto auto auto;
-
         height: auto;
+
     }
 
-    main.container > section:nth-of-type(2) {
+    #panelVisor {
+
         grid-column: 1;
         grid-row: 2;
         height: 65vh;
+
     }
 
-    main.container > section:nth-of-type(3) {
+    #panelResultados {
+
         grid-column: 1;
         grid-row: 3;
         overflow: visible;
+
     }
 
     .upload {
+
+        flex-wrap: wrap;
         gap: 8px;
+
     }
 
-    .upload .button {
-        padding: 10px;
+    #nombreArchivo {
+
+        min-width: 100px;
+
     }
+
+    #especialidad {
+
+        width: 100%;
+
+    }
+
 }
 
 </style>
 
+</head>
+
+<body>
+
+<!-- =====================================
+     CABECERA
+====================================== -->
+
+<header>
+
+    <div class="logo">
+        METRA<span>-IA</span>
+    </div>
+
+    <div class="subtitulo">
+
+        Metrados de arquitectura y estructuras
+
+    </div>
+
+</header>
+
+<main class="container" id="inicio">
+
+<!-- =====================================
+     BARRA DE CARGA
+====================================== -->
+
+<section class="card" id="procesamiento">
+
+    <div class="upload" id="zonaCarga">
+
+        <label for="archivo" class="button">
+
+            Abrir plano
+
+        </label>
+
+        <input type="file"
+               id="archivo"
+               accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg">
+
+        <p id="nombreArchivo">
+
+            Ningún archivo seleccionado
+
+        </p>
+
+        <select id="especialidad"
+                aria-label="Especialidad del plano">
+
+            <option value="auto">
+
+                Detección automática
+
+            </option>
+
+            <option value="arq">
+
+                Arquitectura
+
+            </option>
+
+            <option value="est">
+
+                Estructuras
+
+            </option>
+
+            <option value="ambos">
+
+                Arquitectura y estructuras
+
+            </option>
+
+        </select>
+
+    </div>
+
+</section>
+
+<!-- =====================================
+     VISOR PRINCIPAL
+====================================== -->
+
+<section class="card" id="panelVisor">
+
+    <div class="barraVisor">
+
+        <h2>Visor de planos</h2>
+
+        <span id="tipoPlano">
+
+            Sin archivo
+
+        </span>
+
+    </div>
+
+    <div id="visor">
+
+        <div class="mensajeVisor">
+
+            <svg width="65" height="65"
+                 viewBox="0 0 64 64"
+                 fill="none"
+                 stroke="#64748b"
+                 stroke-width="1.5">
+
+                <rect x="7" y="7"
+                      width="50" height="50"
+                      rx="3"/>
+
+                <path d="M7 28 H57
+                         M32 7 V28
+                         M25 28 V57
+                         M25 43 H57"/>
+
+                <path d="M15 12 H24
+                         M39 12 H48
+                         M12 34 V45"/>
+
+            </svg>
+
+            <strong>
+
+                Espacio de trabajo METRA-IA
+
+            </strong>
+
+            <span>
+
+                Abre o arrastra un plano para comenzar.
+
+            </span>
+
+        </div>
+
+    </div>
+
+    <p id="estado">
+
+        Procesamiento DXF disponible.
+        PDF e imágenes disponibles para visualización.
+
+    </p>
+
+</section>
+
+<!-- =====================================
+     PANEL DERECHO
+====================================== -->
+
+<section class="card" id="panelResultados">
+
+    <div class="pestanas">
+
+        <button class="pestana activa"
+                data-panel="validacion">
+
+            Validación
+
+        </button>
+
+        <button class="pestana"
+                data-panel="arquitectura">
+
+            Arquitectura
+
+        </button>
+
+        <button class="pestana"
+                data-panel="estructuras">
+
+            Estructuras
+
+        </button>
+
+    </div>
+
+    <!-- RECONOCIMIENTO Y VALIDACION -->
+
+    <div id="validacion"
+         class="contenidoPestana activa">
+
+        <div id="panelReconocimiento">
+
+            <h2>
+
+                Reconocimiento y validación
+
+            </h2>
+
+            <p class="aviso">
+
+                Carga un plano arquitectónico o
+                estructural para evaluar los
+                requisitos del proyecto.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- METRADOS DE ARQUITECTURA -->
+
+    <div id="arquitectura"
+         class="contenidoPestana">
+
+        <h2>Metrados de arquitectura</h2>
+
+        <div class="tituloEspecialidad">
+
+            OE.3 — ARQUITECTURA
+
+        </div>
+
+        <div class="tablaContenedor">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Descripción</th>
+                        <th>Und.</th>
+                        <th>Metrado</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="resultadosArquitectura">
+
+                    <tr>
+                        <td>Muros y tabiques</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Tarrajeo interior</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Tarrajeo exterior</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Contrapisos</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Pisos</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Zócalos</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Contrazócalos</td>
+                        <td>m</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Cielorrasos</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Puertas</td>
+                        <td>und</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Ventanas</td>
+                        <td>und</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Pintura</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Coberturas</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="aviso">
+
+            Motor de metrados arquitectónicos
+            pendiente de implementación.
+
+        </p>
+
+        <button class="exportar" disabled>
+
+            Exportar arquitectura a Excel
+
+        </button>
+
+    </div>
+
+    <!-- METRADOS DE ESTRUCTURAS -->
+
+    <div id="estructuras"
+         class="contenidoPestana">
+
+        <h2>Metrados de estructuras</h2>
+
+        <div class="tituloEspecialidad">
+
+            OE.2 — ESTRUCTURAS
+
+        </div>
+
+        <div class="tablaContenedor">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Descripción</th>
+                        <th>Und.</th>
+                        <th>Metrado</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="resultadosEstructuras">
+
+                    <tr>
+                        <td>Excavaciones</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Rellenos</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Eliminación de material</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Solados</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Cimientos corridos</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Sobrecimientos</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Zapatas</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Vigas de cimentación</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Columnas</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Placas</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Vigas</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Losas aligeradas</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Losas macizas</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Escaleras</td>
+                        <td>m³</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Encofrado</td>
+                        <td>m²</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Acero de refuerzo</td>
+                        <td>kg</td>
+                        <td>—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Ladrillos de techo</td>
+                        <td>und</td>
+                        <td>—</td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="aviso">
+
+            Motor de metrados estructurales
+            pendiente de implementación.
+
+        </p>
+
+        <button class="exportar" disabled>
+
+            Exportar estructuras a Excel
+
+        </button>
+
+    </div>
+
+</section>
+
+</main>
+
+<!-- =====================================
+     PIE DE PAGINA
+====================================== -->
+
+<footer>
+
+    <span>
+
+        METRA-IA | Ingeniería y Tecnología © 2026
+
+    </span>
+
+    <span>
+
+        Versión 3.0
+
+    </span>
+
+</footer>
+
+<!-- =====================================
+     MODULOS DE PROGRAMACION
+====================================== -->
+
+<script src="./lector.js"></script>
+
+<script src="./visor.js"></script>
+
+<script src="./anotaciones.js"></script>
+
+<script src="./reconocimiento.js"></script>
+
+<script src="./estructuras.js"></script>
+
 <script>
 
-/* REORGANIZAR EL ESPACIO DE TRABAJO */
+/* =========================================
+   VARIABLES PRINCIPALES
+========================================= */
 
-const panelResultados = document.querySelector(
-    "main.container > section:nth-of-type(3)"
-);
+const archivo =
+    document.getElementById("archivo");
 
-const panelDetectado = document.getElementById(
-    "panelReconocimiento"
-);
+const visor =
+    document.getElementById("visor");
 
-if (
-    panelResultados &&
-    !panelDetectado &&
-    typeof resumenDXF !== "undefined"
-) {
+const estado =
+    document.getElementById("estado");
 
-    resumenDXF.id = "panelReconocimiento";
+const zonaCarga =
+    document.getElementById("zonaCarga");
 
-    resumenDXF.style.marginTop = "0";
+const nombreArchivo =
+    document.getElementById("nombreArchivo");
 
-    panelResultados.prepend(resumenDXF);
+const especialidad =
+    document.getElementById("especialidad");
+
+const tipoPlano =
+    document.getElementById("tipoPlano");
+
+const resumenDXF =
+    document.getElementById("panelReconocimiento");
+
+let lectorActivo = null;
+
+let visorActivo = null;
+
+let archivoActivo = null;
+
+let urlActual = null;
+
+let cargaActual = 0;
+
+let diagnosticoInterno = null;
+
+/* =========================================
+   CONTROL DE PESTAÑAS
+========================================= */
+
+function cambiarPestana(nombre) {
+
+    document.querySelectorAll(
+        ".pestana"
+    ).forEach(boton => {
+
+        boton.classList.toggle(
+
+            "activa",
+
+            boton.dataset.panel === nombre
+
+        );
+
+    });
+
+    document.querySelectorAll(
+        ".contenidoPestana"
+    ).forEach(panel => {
+
+        panel.classList.toggle(
+
+            "activa",
+
+            panel.id === nombre
+
+        );
+
+    });
+
 }
 
-/* SIMPLIFICAR EL BOTON DE CARGA */
+document.querySelectorAll(
+    ".pestana"
+).forEach(boton => {
 
-const botonCarga = document.querySelector(
-    'label[for="archivo"]'
-);
+    boton.addEventListener("click", () => {
 
-if (botonCarga) {
+        cambiarPestana(
+            boton.dataset.panel
+        );
 
-    botonCarga.textContent = "Abrir plano";
+    });
+
+});
+
+/* =========================================
+   CARGA DE ARCHIVOS
+========================================= */
+
+archivo.addEventListener("change", function() {
+
+    if (this.files.length) {
+
+        mostrarPlano(this.files[0]);
+
+    }
+
+    this.value = "";
+
+});
+
+/* ARRASTRAR ARCHIVOS */
+
+function activarArrastre(elemento) {
+
+    elemento.addEventListener("dragover", e => {
+
+        e.preventDefault();
+
+        zonaCarga.classList.add("arrastrando");
+
+    });
+
+    elemento.addEventListener("dragleave", () => {
+
+        zonaCarga.classList.remove("arrastrando");
+
+    });
+
+    elemento.addEventListener("drop", e => {
+
+        e.preventDefault();
+
+        zonaCarga.classList.remove("arrastrando");
+
+        if (e.dataTransfer.files.length) {
+
+            mostrarPlano(
+                e.dataTransfer.files[0]
+            );
+
+        }
+
+    });
 
 }
 
-/* SIMPLIFICAR LA CABECERA */
+activarArrastre(zonaCarga);
+activarArrastre(visor);
 
-const navegacion = document.querySelector(
-    "header nav"
-);
+/* =========================================
+   MENSAJES DEL VISOR
+========================================= */
 
-if (navegacion) {
+function mensajeVisor(texto) {
 
-    navegacion.textContent =
-        "Metrados arquitectonicos";
+    visor.replaceChildren();
 
-}
+    visor.style.display = "flex";
 
-/* TITULO DEL VISOR */
+    const mensaje =
+        document.createElement("div");
 
-const tituloVisor = document.querySelector(
-    "main.container > section:nth-of-type(2) > h2"
-);
+    mensaje.className = "mensajeVisor";
 
-if (tituloVisor) {
+    mensaje.textContent = texto;
 
-    tituloVisor.textContent = "Visor arquitectonico";
-
-}
-
-/* TITULO DE RESULTADOS */
-
-const tituloMetrados = document.querySelector(
-    "main.container > section:nth-of-type(3) > h2"
-);
-
-if (tituloMetrados) {
-
-    tituloMetrados.textContent =
-        "Metrados del proyecto";
+    visor.appendChild(mensaje);
 
 }
 
-/* PIE DE PAGINA */
+function mostrarAviso(texto) {
 
-document.querySelector("footer").textContent =
-    "METRA-IA | Ingenieria y Tecnologia | 2026";
+    resumenDXF.replaceChildren();
+
+    const titulo =
+        document.createElement("h2");
+
+    titulo.textContent =
+        "Reconocimiento y validación";
+
+    const aviso =
+        document.createElement("p");
+
+    aviso.className = "aviso";
+
+    aviso.textContent = texto;
+
+    resumenDXF.appendChild(titulo);
+
+    resumenDXF.appendChild(aviso);
+
+}
+
+/* =========================================
+   LIMPIAR VISOR ANTERIOR
+========================================= */
+
+function limpiarVisor() {
+
+    if (visorActivo) {
+
+        visorActivo.destruir();
+
+        visorActivo = null;
+
+    }
+
+    if (urlActual) {
+
+        URL.revokeObjectURL(urlActual);
+
+        urlActual = null;
+
+    }
+
+    lectorActivo = null;
+
+    diagnosticoInterno = null;
+
+    visor.replaceChildren();
+
+    resumenDXF.replaceChildren();
+
+    visor.style.display = "flex";
+
+    document.querySelectorAll(
+        "#resultadosArquitectura tr," +
+        "#resultadosEstructuras tr"
+    ).forEach(fila => {
+
+        if (fila.cells.length) {
+
+            fila.cells[
+                fila.cells.length - 1
+            ].textContent = "—";
+
+        }
+
+    });
+
+}
+
+/* =========================================
+   PROCESAMIENTO DEL ARCHIVO
+========================================= */
+
+async function mostrarPlano(file) {
+
+    if (!file) return;
+
+    const idCarga = ++cargaActual;
+
+    limpiarVisor();
+
+    archivoActivo = file;
+
+    cambiarPestana("validacion");
+
+    const extension = file.name
+        .split(".")
+        .pop()
+        .toLowerCase();
+
+    nombreArchivo.textContent =
+
+        file.name + " | " +
+
+        (file.size / 1024 / 1024)
+            .toFixed(2) + " MB";
+
+    nombreArchivo.title = file.name;
+
+    tipoPlano.textContent =
+        extension.toUpperCase();
+
+    estado.textContent =
+        "Procesando archivo...";
+
+    /* =====================================
+       PROCESAMIENTO DXF
+    ====================================== */
+
+    if (extension === "dxf") {
+
+        mensajeVisor(
+            "Leyendo geometría del plano DXF..."
+        );
+
+        mostrarAviso(
+            "Analizando información del proyecto."
+        );
+
+        try {
+
+            if (
+                typeof LectorDXF === "undefined" ||
+                typeof VisorDXF === "undefined"
+            ) {
+
+                throw new Error(
+
+                    "No se encontraron los módulos " +
+                    "lector.js o visor.js."
+
+                );
+
+            }
+
+            const lector = new LectorDXF();
+
+            const resumen =
+                await lector.cargarArchivo(file);
+
+            if (idCarga !== cargaActual) return;
+
+            if (!resumen.totalEntidades) {
+
+                throw new Error(
+
+                    "El archivo no contiene " +
+                    "entidades compatibles."
+
+                );
+
+            }
+
+            lectorActivo = lector;
+
+            // Diagnostico interno.
+            // No mostrar capas al usuario.
+
+            diagnosticoInterno = resumen;
+
+            visorActivo = new VisorDXF(visor);
+
+            visorActivo.cargar(lectorActivo);
+
+            estado.textContent =
+
+                "Plano DXF cargado correctamente. " +
+                "Utiliza el zoom para revisar sus detalles.";
+
+            reconocerEspecialidad();
+
+        } catch (error) {
+
+            if (idCarga !== cargaActual) return;
+
+            limpiarVisor();
+
+            mensajeVisor(
+
+                "No se pudo procesar el plano DXF."
+
+            );
+
+            estado.textContent =
+
+                "Error: " + error.message;
+
+            mostrarAviso(
+
+                "Verifica el formato del archivo " +
+                "y los módulos de programación."
+
+            );
+
+            console.error(error);
+
+        }
+
+        return;
+
+    }
+
+    /* =====================================
+       VISUALIZACION PDF
+    ====================================== */
+
+    if (extension === "pdf") {
+
+        urlActual = URL.createObjectURL(file);
+
+        const iframe =
+            document.createElement("iframe");
+
+        iframe.src = urlActual;
+
+        iframe.title = "Plano PDF";
+
+        visor.appendChild(iframe);
+
+        estado.textContent =
+
+            "Plano PDF cargado para visualización.";
+
+        mostrarAviso(
+
+            "El reconocimiento automático de PDF " +
+            "todavía está en desarrollo. " +
+            "Utiliza DXF para el análisis actual."
+
+        );
+
+        return;
+
+    }
+
+    /* =====================================
+       VISUALIZACION DE IMAGENES
+    ====================================== */
+
+    if (
+
+        ["png", "jpg", "jpeg"]
+            .includes(extension)
+
+    ) {
+
+        urlActual = URL.createObjectURL(file);
+
+        const imagen =
+            document.createElement("img");
+
+        imagen.src = urlActual;
+
+        imagen.alt = "Plano del proyecto";
+
+        visor.appendChild(imagen);
+
+        estado.textContent =
+
+            "Imagen del plano cargada correctamente.";
+
+        mostrarAviso(
+
+            "El reconocimiento automático de " +
+            "imágenes todavía está en desarrollo."
+
+        );
+
+        return;
+
+    }
+
+    /* =====================================
+       ARCHIVOS DWG
+    ====================================== */
+
+    if (extension === "dwg") {
+
+        mensajeVisor(
+
+            "Archivo DWG seleccionado."
+
+        );
+
+        estado.textContent =
+
+            "El procesamiento directo de DWG " +
+            "todavía no está implementado.";
+
+        mostrarAviso(
+
+            "Abre el plano en AutoCAD y utiliza " +
+            "SAVEAS para guardarlo como DXF ASCII. " +
+            "Luego vuelve a cargarlo en METRA-IA."
+
+        );
+
+        return;
+
+    }
+
+    /* FORMATO NO COMPATIBLE */
+
+    mensajeVisor(
+
+        "Formato de archivo no compatible."
+
+    );
+
+    estado.textContent =
+
+        "Selecciona un archivo admitido.";
+
+    mostrarAviso(
+
+        "Formatos disponibles: DXF, PDF, PNG y JPG. " +
+        "DWG requiere conversión a DXF."
+
+    );
+
+}
+
+/* =========================================
+   RECONOCIMIENTO AUTOMATICO
+   ARQUITECTURA Y ESTRUCTURAS
+========================================= */
+
+function reconocerEspecialidad() {
+
+    if (!lectorActivo) return;
+
+    resumenDXF.replaceChildren();
+
+    cambiarPestana("validacion");
+
+    try {
+
+        if (
+
+            typeof ReconocimientoArquitectonico
+                === "undefined" ||
+
+            typeof ReconocimientoEstructural
+                === "undefined"
+
+        ) {
+
+            throw new Error(
+
+                "No se cargaron correctamente " +
+                "reconocimiento.js o estructuras.js."
+
+            );
+
+        }
+
+        const arquitectura =
+
+            new ReconocimientoArquitectonico(
+
+                lectorActivo
+
+            );
+
+        const estructuras =
+
+            new ReconocimientoEstructural(
+
+                lectorActivo
+
+            );
+
+        const datosArquitectura =
+            arquitectura.analizar();
+
+        const datosEstructuras =
+            estructuras.analizar();
+
+        const tieneArquitectura =
+
+            datosArquitectura.plantas.length > 0;
+
+        const tieneEstructuras =
+
+            datosEstructuras.elementos.some(e =>
+
+                e.grupo !== "ESPECIFICACIONES"
+
+            );
+
+        let mostrarArquitectura = false;
+
+        let mostrarEstructuras = false;
+
+        /* DETECCION AUTOMATICA */
+
+        if (especialidad.value === "auto") {
+
+            mostrarArquitectura =
+                tieneArquitectura;
+
+            mostrarEstructuras =
+                tieneEstructuras;
+
+        }
+
+        /* SELECCION MANUAL */
+
+        if (especialidad.value === "arq") {
+
+            mostrarArquitectura = true;
+
+        }
+
+        if (especialidad.value === "est") {
+
+            mostrarEstructuras = true;
+
+        }
+
+        if (especialidad.value === "ambos") {
+
+            mostrarArquitectura = true;
+
+            mostrarEstructuras = true;
+
+        }
+
+        /* MOSTRAR ARQUITECTURA */
+
+        if (mostrarArquitectura) {
+
+            arquitectura.mostrar(resumenDXF);
+
+        }
+
+        /* MOSTRAR ESTRUCTURAS */
+
+        if (mostrarEstructuras) {
+
+            estructuras.mostrar(resumenDXF);
+
+        }
+
+        /* IDENTIFICAR ESPECIALIDAD */
+
+        if (
+
+            mostrarArquitectura &&
+            mostrarEstructuras
+
+        ) {
+
+            tipoPlano.textContent =
+
+                "Arquitectura y estructuras";
+
+        } else if (mostrarArquitectura) {
+
+            tipoPlano.textContent =
+
+                "Arquitectura";
+
+        } else if (mostrarEstructuras) {
+
+            tipoPlano.textContent =
+
+                "Estructuras";
+
+        } else {
+
+            tipoPlano.textContent =
+
+                "Por identificar";
+
+            mostrarAviso(
+
+                "No se pudo identificar " +
+                "automáticamente la especialidad. " +
+                "Selecciona arquitectura o " +
+                "estructuras en la barra superior."
+
+            );
+
+        }
+
+        /* SINCRONIZAR UNIDADES SI SE
+           MUESTRAN LAS DOS ESPECIALIDADES */
+
+        if (
+
+            mostrarArquitectura &&
+            mostrarEstructuras
+
+        ) {
+
+            const selectores =
+                resumenDXF.querySelectorAll("select");
+
+            selectores.forEach(origen => {
+
+                origen.addEventListener("change", () => {
+
+                    selectores.forEach(destino => {
+
+                        if (
+
+                            destino !== origen &&
+                            destino.value !== origen.value
+
+                        ) {
+
+                            destino.value = origen.value;
+
+                            destino.dispatchEvent(
+
+                                new Event("change")
+
+                            );
+
+                        }
+
+                    });
+
+                });
+
+            });
+
+        }
+
+    } catch (error) {
+
+        mostrarAviso(
+
+            "Error en el reconocimiento: " +
+            error.message
+
+        );
+
+        console.error(error);
+
+    }
+
+}
+
+/* =========================================
+   CAMBIO DE ESPECIALIDAD
+========================================= */
+
+especialidad.addEventListener("change", () => {
+
+    if (lectorActivo) {
+
+        reconocerEspecialidad();
+
+    }
+
+});
+
+/* =========================================
+   LIBERAR RECURSOS
+========================================= */
+
+window.addEventListener("beforeunload", () => {
+
+    if (urlActual) {
+
+        URL.revokeObjectURL(urlActual);
+
+    }
+
+});
+
+/* =========================================
+   INICIO DEL SISTEMA
+========================================= */
+
+console.log(
+
+    "METRA-IA V3.0 | Sistema iniciado."
+
+);
 
 </script>
 
 </body>
+
 </html>
-
-
