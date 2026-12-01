@@ -562,12 +562,17 @@ mostrarPlano = async function(file) {
             "del dibujo antes de realizar metrados. " +
             "La clasificacion por capas es preliminar.";
 
-        resumenDXF.appendChild(aviso);
-        
+
+resumenDXF.appendChild(aviso);
+
+// Ocultar diagnostico tecnico y capas de AutoCAD
+resumenDXF.replaceChildren();
+
 const reconocimiento =
     new ReconocimientoArquitectonico(lectorActivo);
 
 reconocimiento.mostrar(resumenDXF);
+
 
     } catch (error) {
 
