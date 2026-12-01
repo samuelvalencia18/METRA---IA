@@ -1,0 +1,365 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="METRA-IA, plataforma digital de metrados arquitectónicos para ingeniería civil y construcción.">
+<title>METRA-IA | Metrados Arquitectónicos</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #172b45;
+}
+header {
+    background: #0b203c;
+    color: white;
+    padding: 22px 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.logo {
+    font-size: 30px;
+    font-weight: bold;
+}
+.logo span {
+    color: #38bdf8;
+}
+nav a {
+    color: white;
+    text-decoration: none;
+    margin-left: 18px;
+}
+.hero {
+    background: linear-gradient(125deg,#0b203c,#174c80);
+    color: white;
+    padding: 65px 20px;
+    text-align: center;
+}
+.hero h1 {
+    font-size: clamp(30px,5vw,46px);
+    margin: 0 0 15px;
+}
+.hero p {
+    color: #cbdff5;
+    line-height: 1.7;
+}
+.container {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+.card {
+    background: white;
+    border-radius: 14px;
+    padding: 28px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 18px #142d4610;
+}
+.upload {
+    border: 2px dashed #94b5d7;
+    border-radius: 12px;
+    background: #f8fbff;
+    text-align: center;
+    padding: 45px 15px;
+}
+button, .button {
+    display: inline-block;
+    background: #1769bd;
+    color: white;
+    border: none;
+    padding: 13px 25px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+    text-decoration: none;
+}
+button:hover, .button:hover {
+    background: #0d4d91;
+}
+input[type="file"] {
+    display: none;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+    gap: 20px;
+}
+.feature {
+    background: #edf5fd;
+    border-radius: 10px;
+    padding: 22px;
+    text-align: center;
+}
+#visor {
+    min-height: 300px;
+    border: 1px solid #dce5ee;
+    border-radius: 8px;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+#visor img {
+    max-width: 100%;
+    max-height: 700px;
+}
+#visor iframe {
+    width: 100%;
+    height: 650px;
+    border: none;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    padding: 14px;
+    border-bottom: 1px solid #dbe4ee;
+    text-align: left;
+}
+th {
+    background: #12375d;
+    color: white;
+}
+.table-wrap {
+    overflow-x: auto;
+}
+.status {
+    color: #486581;
+    line-height: 1.6;
+}
+footer {
+    background: #0b203c;
+    color: #b7cce1;
+    text-align: center;
+    padding: 25px;
+}
+@media(max-width:600px) {
+    header {
+        flex-direction: column;
+        gap: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">METRA<span>-IA</span></div>
+    <nav>
+        <a href="#inicio">Inicio</a>
+        <a href="#procesamiento">Metrados</a>
+        <a href="#nosotros">Nosotros</a>
+    </nav>
+</header>
+
+<section class="hero" id="inicio">
+    <h1>Metrados arquitectónicos digitales</h1>
+    <p>
+        Tecnología aplicada a la ingeniería civil.<br>
+        Transforma tus planos en información para tus proyectos.
+    </p>
+    <a class="button" href="#procesamiento">
+        Comenzar mi proyecto
+    </a>
+</section>
+
+<main class="container">
+
+<section class="card" id="procesamiento">
+
+    <h2>01. Carga tu plano arquitectónico</h2>
+
+    <div class="upload" id="zonaCarga">
+        <div style="font-size:45px;">📐</div>
+        <h3>Selecciona o arrastra tu plano</h3>
+        <p>PDF, DWG, DXF, PNG o JPG</p>
+
+        <label for="archivo" class="button">
+            Seleccionar archivo
+        </label>
+
+        <input type="file" id="archivo"
+        accept=".pdf,.dwg,.dxf,.png,.jpg,.jpeg">
+
+        <p id="nombreArchivo" class="status">
+            Ningún archivo seleccionado
+        </p>
+    </div>
+
+</section>
+
+<section class="card">
+    <h2>02. Visualización del plano</h2>
+
+    <div id="visor">
+        <p class="status">Aquí se mostrará tu plano.</p>
+    </div>
+
+    <p id="estado" class="status">
+        Selecciona un archivo para comenzar.
+    </p>
+</section>
+
+<section class="card">
+    <h2>03. Metrados arquitectónicos</h2>
+
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Ítem</th>
+                <th>Descripción</th>
+                <th>Unidad</th>
+                <th>Metrado</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>01.01</td><td>Muros y tabiques</td><td>m²</td><td>—</td></tr>
+            <tr><td>01.02</td><td>Tarrajeo interior</td><td>m²</td><td>—</td></tr>
+            <tr><td>01.03</td><td>Tarrajeo exterior</td><td>m²</td><td>—</td></tr>
+            <tr><td>01.04</td><td>Contrapisos</td><td>m²</td><td>—</td></tr>
+            <tr><td>01.05</td><td>Pisos</td><td>m²</td><td>—</td></tr>
+            <tr><td>01.06</td><td>Contrazócalos</td><td>m</td><td>—</td></tr>
+            <tr><td>01.07</td><td>Cielorrasos</td><td>m²</td><td>—</td></tr>
+            <tr><td>01.08</td><td>Puertas</td><td>und</td><td>—</td></tr>
+            <tr><td>01.09</td><td>Ventanas</td><td>und</td><td>—</td></tr>
+            <tr><td>01.10</td><td>Pintura</td><td>m²</td><td>—</td></tr>
+        </tbody>
+    </table>
+    </div>
+
+    <p class="status">
+        Motor de cálculo automático en desarrollo.
+        Los resultados todavía no están disponibles.
+    </p>
+</section>
+
+<section class="card" id="nosotros">
+    <h2>¿Qué es METRA-IA?</h2>
+    <p>
+        METRA-IA es un proyecto tecnológico orientado a
+        la automatización de metrados de arquitectura
+        mediante el procesamiento de planos digitales.
+    </p>
+
+    <div class="grid">
+        <div class="feature">
+            <h3>📐 Arquitectura</h3>
+            <p>Identificación de elementos arquitectónicos.</p>
+        </div>
+        <div class="feature">
+            <h3>🤖 Inteligencia artificial</h3>
+            <p>Reconocimiento inteligente en desarrollo.</p>
+        </div>
+        <div class="feature">
+            <h3>📊 Metrados</h3>
+            <p>Cuantificación de partidas constructivas.</p>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    METRA-IA © 2026 | Ingeniería y Tecnología<br>
+    Versión 1.0 - Prototipo inicial
+</footer>
+
+<script>
+
+const archivo = document.getElementById("archivo");
+const visor = document.getElementById("visor");
+const estado = document.getElementById("estado");
+const zona = document.getElementById("zonaCarga");
+let urlActual = null;
+
+archivo.addEventListener("change", function() {
+    if (this.files.length) {
+        mostrarPlano(this.files[0]);
+    }
+});
+
+zona.addEventListener("dragover", function(e) {
+    e.preventDefault();
+    zona.style.background = "#e0efff";
+});
+
+zona.addEventListener("dragleave", function() {
+    zona.style.background = "#f8fbff";
+});
+
+zona.addEventListener("drop", function(e) {
+    e.preventDefault();
+    zona.style.background = "#f8fbff";
+    if (e.dataTransfer.files.length) {
+        mostrarPlano(e.dataTransfer.files[0]);
+    }
+});
+
+function mostrarPlano(file) {
+
+    const extension = file.name.split(".").pop().toLowerCase();
+
+    document.getElementById("nombreArchivo").textContent =
+        file.name + " | " + (file.size/1024/1024).toFixed(2) + " MB";
+
+    visor.replaceChildren();
+
+    if (urlActual) {
+        URL.revokeObjectURL(urlActual);
+        urlActual = null;
+    }
+
+    if (extension === "pdf") {
+
+        urlActual = URL.createObjectURL(file);
+        const iframe = document.createElement("iframe");
+        iframe.src = urlActual;
+        iframe.title = "Plano arquitectónico PDF";
+        visor.appendChild(iframe);
+
+        estado.textContent =
+            "PDF abierto correctamente en el visor.";
+
+    } else if (["jpg","jpeg","png"].includes(extension)) {
+
+        urlActual = URL.createObjectURL(file);
+        const imagen = document.createElement("img");
+        imagen.src = urlActual;
+        imagen.alt = "Plano arquitectónico";
+        visor.appendChild(imagen);
+
+        estado.textContent =
+            "Imagen del plano seleccionada correctamente.";
+
+    } else if (["dwg","dxf"].includes(extension)) {
+
+        visor.textContent =
+            "Archivo CAD seleccionado.";
+        estado.textContent =
+            "El lector de archivos DWG y DXF aún no está implementado.";
+
+    } else {
+
+        visor.textContent = "Formato no compatible.";
+        estado.textContent = "Selecciona un formato admitido.";
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
