@@ -159,6 +159,63 @@ class ReconocimientoArquitectonico {
         return null;
     }
 
+   
+    esTituloDeBase(t) {
+
+        const h = t.altura;
+
+        if (!Number.isFinite(h) || h <= 0) {
+            return false;
+        }
+
+        for (const e of this.lector.entidades) {
+
+            if (e.tipo !== "LINE") continue;
+
+            const x1 = this.lector.numero(e, 10);
+            const y1 = this.lector.numero(e, 20);
+
+            const x2 = this.lector.numero(e, 11);
+            const y2 = this.lector.numero(e, 21);
+
+            // Verificar que sea una linea horizontal.
+
+            if (Math.abs(y2 - y1) > h * 0.20) {
+                continue;
+            }
+
+            const largo = Math.abs(x2 - x1);
+
+            // Verificar longitud del subrayado.
+
+            if (largo < h * 3) continue;
+
+            const yLinea = (y1 + y2) / 2;
+            const distancia = t.y - yLinea;
+
+            // La linea debe estar debajo del titulo.
+
+            if (
+                distancia < h * 0.5 ||
+                distancia > h * 2.5
+            ) continue;
+
+            const izquierda = Math.min(x1, x2);
+            const derecha = Math.max(x1, x2);
+
+            // Comprobar posicion horizontal.
+
+            if (
+                t.x < izquierda - h ||
+                t.x > derecha + h
+            ) continue;
+
+            return true;
+        }
+
+        return false;
+    }
+
     analizar() {
 
         const textos = this.extraerTextos();
@@ -171,6 +228,12 @@ class ReconocimientoArquitectonico {
                 this.clasificar(t.texto);
 
             if (!clasificacion) continue;
+           
+            if (
+                clasificacion.tipo !== "CUADRO DE VANOS" &&
+                !this.esTituloDeBase(t)
+               ) continue;
+
 
             this.resultados.push({
 
