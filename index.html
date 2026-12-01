@@ -366,6 +366,7 @@ function mostrarPlano(file) {
 <script src="./lector.js"></script>
 <script src="./visor.js"></script>
 <script src="./anotaciones.js"></script>
+<script src="./reconocimiento.js"></script>
 
 
 <script>
@@ -562,6 +563,11 @@ mostrarPlano = async function(file) {
             "La clasificacion por capas es preliminar.";
 
         resumenDXF.appendChild(aviso);
+        
+const reconocimiento =
+    new ReconocimientoArquitectonico(lectorActivo);
+
+reconocimiento.mostrar(resumenDXF);
 
     } catch (error) {
 
