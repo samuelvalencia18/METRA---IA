@@ -25,16 +25,17 @@
 </section>
 <section class="card results">
 <div class="tabs" id="resultTabs"><button data-tab="validacion" class="active">Validación</button><button data-tab="arquitectura">Arquitectura</button><button data-tab="estructuras">Estructuras</button></div>
-<div id="validacion"><div class="projectstatus"><span id="estadoArq">Arquitectura: sin archivo</span><span id="estadoEst">Estructuras: sin archivo</span></div><details id="compatibilidad" style="background:#f0f7ff;padding:8px;border:1px solid #bfd7ed;border-radius:8px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:bold">Compatibilización arquitectura–estructuras</summary><div id="compatibilidadContenido"></div></details><details id="proyectoReal" style="background:#e9f5ed;border:1px solid #b6d9c2;border-radius:8px;padding:8px;margin-bottom:10px"></details><details id="panelIA" style="background:#f0f7ff;border:1px solid #bfd7ed;border-radius:8px;padding:8px;margin-bottom:10px"></details><div id="validacionArq" class="validation"><p class="aviso">Carga el plano arquitectónico.</p></div><div id="validacionEst" class="validation hidden"><p class="aviso">Carga el plano estructural.</p></div></div>
+<div id="validacion"><div class="projectstatus"><span id="estadoArq">Arquitectura: sin archivo</span><span id="estadoEst">Estructuras: sin archivo</span></div><details id="compatibilidad" style="background:#f0f7ff;padding:8px;border:1px solid #bfd7ed;border-radius:8px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:bold">Compatibilización arquitectura–estructuras</summary><div id="compatibilidadContenido"></div></details><details id="proyectoReal" style="background:#e9f5ed;border:1px solid #b6d9c2;border-radius:8px;padding:8px;margin-bottom:10px"></details><details id="panelLocal" style="background:#edf5ff;padding:8px;border-radius:6px;margin-bottom:8px"></details><details id="panelIA" style="background:#f0f7ff;border:1px solid #bfd7ed;border-radius:8px;padding:8px;margin-bottom:10px"></details><div id="validacionArq" class="validation"><p class="aviso">Carga el plano arquitectónico.</p></div><div id="validacionEst" class="validation hidden"><p class="aviso">Carga el plano estructural.</p></div></div>
 <div id="arquitectura" class="hidden"><h2>OE.3 — Arquitectura</h2><div id="avanceArq" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosArquitectura"></tbody></table><button class="exportar" id="excelArq" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaArquitectonica"></div></details></div>
 <div id="estructuras" class="hidden"><h2>OE.2 — Estructuras</h2><div id="avanceEst" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosEstructuras"></tbody></table><button class="exportar" id="excelEst" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaEstructural"></div></details></div>
 </section>
-</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.7 · Educativo hasta 31/12/2026</span></footer>
+</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.8 · Educativo hasta 31/12/2026</span></footer>
 <script src="./lector.js"></script><script src="./visor.js"></script><script src="./anotaciones.js"></script><script src="./reconocimiento.js"></script><script src="./estructuras.js"></script>
 <script src="./layouts.js"></script>
 <script src="./compatibilizacion.js"></script>
 <script src="./metrados.js"></script>
 <script src="./ia.js"></script>
+<script src="./ia-local.js"></script>
 <script src="./metrados-arq.js"></script>
 <script src="./exportar.js"></script>
 <script src="./proyecto-real.js"></script>
@@ -87,6 +88,7 @@ window.addEventListener('beforeunload',()=>{for(const s of Object.values(proyect
 document.getElementById("validacion").addEventListener("change",e=>{if(!e.target.closest(".validation"))return;actualizarCompatibilidad();if(window.MetraProyectoReal)seguro("Extracción de cuadros",()=>MetraProyectoReal.montar($("proyectoReal"),proyecto));for(const row of proyecto.filasMetrado||[])row.validado=false;proyecto.metradosParciales=[];for(const row of proyecto.filasArq||[])row.validado=false;proyecto.metradosArq=[];for(const id of ["resultadosEstructuras","resultadosArquitectura"])for(const tr of $(id).rows)tr.cells[2].textContent="—";actualizarExcel();if(window.MetraProyectoReal)seguro("Preparar candidatos",()=>MetraProyectoReal.cargarCandidatos(proyecto));});
 for(const id of ["excelArq","excelEst"])$(id).onclick=()=>seguro("Exportar Excel",()=>MetraExportar.descargar(proyecto));
 
+if(window.MetraLocal)seguro("IA local",()=>MetraLocal.montar($("panelLocal"),proyecto));
 if(window.MetraIA)seguro("Asistente IA",()=>MetraIA.montar($("panelIA"),proyecto));
 resumen();
 </script>
