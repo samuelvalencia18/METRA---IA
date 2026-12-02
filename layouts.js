@@ -2,7 +2,7 @@
 /* ==========================================
    METRA-IA
    MODULO DE PRESENTACIONES AUTOCAD
-   Version 3.4
+   Version 3.5
 ========================================== */
 
 (function () {
@@ -292,7 +292,7 @@
         const temporal =
             Object.create(VisorDXF.prototype);
 
-        temporal.colores = {};
+        temporal.colores = {MUROS:'#e2e8f0', PUERTAS:'#fbbf24', VENTANAS:'#38bdf8', PISOS:'#4ade80', VANOS:'#c084fc', COTAS:'#94a3b8', EJES:'#64748b', MOBILIARIO:'#fb923c', TEXTOS:'#ffffff', 'SIN CLASIFICAR':'#cbd5e1'};
 
         temporal.ajustar = function () {};
         temporal.dibujar = function () {};
@@ -328,7 +328,7 @@
             super(contenedor);
 
             this.layout = layout;
-            this.canvas.style.setProperty("height", "100%", "important");
+            this.canvas.style.setProperty("height", "0", "important");
             this.canvas.style.flex = "1 1 0";
             this.canvas.style.minHeight = "0";
             this.redimensionar();
@@ -400,12 +400,13 @@
 
             /* LINEAS Y POLILINEAS */
 
-            ctx.strokeStyle = "#263449";
+            ctx.strokeStyle = "#cbd5e1";
 
             ctx.lineWidth = 0.8;
 
             for (const figura of geometria.figuras) {
 
+                ctx.strokeStyle = figura.color || "#cbd5e1";
                 ctx.beginPath();
 
                 figura.puntos.forEach((p, i) => {
@@ -437,7 +438,7 @@
 
             /* COTAS */
 
-            ctx.strokeStyle = "#52765b";
+            ctx.strokeStyle = "#86efac";
 
             ctx.lineWidth = 0.7;
 
@@ -495,7 +496,7 @@
                     Math.max(3, tamano) +
                     "px Arial";
 
-                ctx.fillStyle = "#263449";
+                ctx.fillStyle = texto.color || "#e2e8f0";
 
                 ctx.textAlign =
                     texto.alinear || "left";
@@ -551,7 +552,7 @@
 
             /* FONDO DEL VISOR */
 
-            ctx.fillStyle = "#263548";
+            ctx.fillStyle = "#101b2d";
 
             ctx.fillRect(
 
@@ -565,7 +566,15 @@
 
             );
 
-            /* HOJA BLANCA */
+            /* CUADRICULA DEL VISOR CAD */
+            ctx.strokeStyle = "#1e3047";
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            for (let x = 0; x < this.canvas.width; x += 25) { ctx.moveTo(x,0); ctx.lineTo(x,this.canvas.height); }
+            for (let y = 0; y < this.canvas.height; y += 25) { ctx.moveTo(0,y); ctx.lineTo(this.canvas.width,y); }
+            ctx.stroke();
+
+            /* LIMITES DE LA PRESENTACION */
 
             ctx.save();
 
@@ -585,19 +594,7 @@
 
             ctx.clip();
 
-            ctx.fillStyle = "#ffffff";
-
-            ctx.fillRect(
-
-                X(p.x),
-
-                Y(p.y + p.h),
-
-                p.w * s,
-
-                p.h * s
-
-            );
+            // Fondo CAD continuo, sin hoja blanca.
 
             /* VENTANAS GRAFICAS DEL LAYOUT */
 
@@ -730,23 +727,7 @@
 
             ctx.restore();
 
-            /* BORDE DE LA HOJA */
-
-            ctx.strokeStyle = "#94a3b8";
-
-            ctx.lineWidth = 1;
-
-            ctx.strokeRect(
-
-                X(p.x),
-
-                Y(p.y + p.h),
-
-                p.w * s,
-
-                p.h * s
-
-            );
+            // Sin marco de hoja artificial.
 
             /* NOMBRE DE PRESENTACION */
 
@@ -781,7 +762,7 @@
     };
 
     console.log(
-        "METRA-IA: Modulo Layout V3.4 activo."
+        "METRA-IA: Modulo Layout V3.5 activo."
     );
 
 })();
