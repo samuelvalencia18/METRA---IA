@@ -29,7 +29,7 @@
 <div id="arquitectura" class="hidden"><h2>OE.3 — Arquitectura</h2><div id="avanceArq" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosArquitectura"></tbody></table><button class="exportar" id="excelArq" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaArquitectonica"></div></details></div>
 <div id="estructuras" class="hidden"><h2>OE.2 — Estructuras</h2><div id="avanceEst" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosEstructuras"></tbody></table><button class="exportar" id="excelEst" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaEstructural"></div></details></div>
 </section>
-</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.10 · Educativo hasta 31/12/2026</span></footer>
+</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.11 · Educativo hasta 31/12/2026</span></footer>
 <script src="./lector.js"></script><script src="./visor.js"></script><script src="./anotaciones.js"></script><script src="./reconocimiento.js"></script><script src="./estructuras.js"></script>
 <script src="./layouts.js"></script>
 <script src="./compatibilizacion.js"></script>
@@ -76,6 +76,11 @@ function mostrarCandidatos(tab){
  detalle("Pisos: superficie parcial",["Referencia","Área (m²)"],areas.map(r=>[r.codigo,f(r.metrado)]));
  }
  if(valid&&!arq){
+ if(res?.niveles?.arq.length&&res?.niveles?.est.length){
+ detalle("Compatibilización de cotas NPT",["Plano","Nivel (m)","Referencias DXF"],[...res.niveles.arq.map(r=>["Arquitectura",r.valor.toFixed(2),r.ids.join(", ")]),...res.niveles.est.map(r=>["Estructuras",r.valor.toFixed(2),r.ids.join(", ")])]);
+ if(res.niveles.diferencias.length)el("p","ADVERTENCIA: cotas estructurales sin coincidencia arquitectónica: "+res.niveles.diferencias.map(r=>r.valor.toFixed(2)+" m").join(", ")+". Interpretar cortes y niveles antes de obtener altura efectiva; no se inventa volumen de columnas.");
+ }
+
  if(rows.length)detalle("Zapatas — concreto bruto",["Código","Cant.","L (m)","A (m)","h (m)","m³"],[...rows.map(r=>[r.codigo,r.n,f(r.a),f(r.b),f(r.c),f(r.bruto)]),["TOTAL",rows.reduce((n,r)=>n+r.n,0),"","","",f(rows.reduce((n,r)=>n+r.bruto,0))]]);
  detalle("Columnas — sección y conteo preliminar",["Código","Cant.","b (m)","h sección (m)","Altura efectiva","Vol. (m³)"],(res?.columnas||[]).map(r=>[r.codigo,r.n,f(r.a),f(r.b),"Pendiente","—"]));
  }
