@@ -29,6 +29,29 @@ function validarHallazgos(obj,datos){
  }
  return obj.hallazgos;
 }
+function prepararPropuesta(h,d,p){
+ if(h.estado!=="candidato")return [];
+ const ids=new Set(h.referencias),real=window.MetraProyectoReal?.extraer(p.arq?.lector,p.est?.lector),out=[];
+ if(p.arq?.lector?.unidadConfirmada!=="m"||p.est?.lector?.unidadConfirmada!=="m")return out;
+ for(const [i,v] of (real?.vanos||[]).entries())if(ids.has("REAL-V"+i)&&d.some(x=>x.id==="REAL-V"+i))out.push({especialidad:"arq",fila:{...v,nivel:"Cuadro general (distribución pendiente)",d:"",validado:false}});
+ for(const [i,v] of (real?.zapatas||[]).entries())if(ids.has("REAL-Z"+i)&&d.some(x=>x.id==="REAL-Z"+i))out.push({especialidad:"est",fila:{...v,nivel:"Cimentación",descuento:"",encofrado:"",validado:false}});
+ // Structural text supplies section only, never physical count or height.
+ for(const [i,v] of (p.est?.lector?.inventarioEstructural?.etiquetas||[]).filter(e=>e.dimensiones).slice(0,35).entries()){
+ if(!ids.has("EST-S"+i)||!d.some(x=>x.id==="EST-S"+i)||!["Columna","Viga","Zapata"].includes(v.familia))continue;
+ const f={m:1,cm:.01,mm:.001}[v.unidad];if(!f)continue;
+ const [a,b]=v.dimensiones.map(x=>Number(x)*f);if(![a,b].every(x=>Number.isFinite(x)&&x>0))continue;
+ out.push({especialidad:"est",fila:{tipo:v.familia,codigo:v.codigo||"",nivel:"",a,b,c:"",n:"",descuento:"",encofrado:"",fuente:"Texto DXF "+(v.id||"sin ID")+": "+v.original,validado:false}});
+ }
+ return out;
+}
+function incorporar(p,propuestas){
+ let n=0;for(const x of propuestas){
+ const key=x.especialidad==="arq"?"filasArq":"filasMetrado";
+ const rows=p[key]||(p[key]=[]);
+ if(rows.some(r=>r.fuente===x.fila.fuente&&r.codigo===x.fila.codigo))continue;
+ rows.push({...x.fila,validado:false});n++;
+ }return n;
+}
 function montar(box,proyecto){
  box.replaceChildren();
  const el=(tag,txt,parent=box)=>{const x=document.createElement(tag);if(txt!==null)x.textContent=txt;parent.appendChild(x);return x;};
@@ -51,11 +74,11 @@ function montar(box,proyecto){
  const d=datos();if(!instantanea||instantanea!==JSON.stringify(d))throw Error("Copia una consulta del proyecto actual antes de importar.");
  const hs=validarHallazgos(JSON.parse(campo.value.trim()),d);
  resultados.replaceChildren();
- for(const h of hs){const card=el("div",null,resultados);card.style.cssText="background:white;border:1px solid #dbe4ee;padding:8px;margin:5px 0;border-radius:6px";el("strong",h.tema+" · "+h.estado,card);el("p",h.observacion,card);el("small","Referencias: "+h.referencias.join(", "),card);}
- estado.textContent=hs.length+" observaciones importadas manualmente. Referencias comprobadas; contenido pendiente de revisión. No modifica metrados.";
+ for(const h of hs){const card=el("div",null,resultados);card.style.cssText="background:white;border:1px solid #dbe4ee;padding:8px;margin:5px 0;border-radius:6px";el("strong",h.tema+" · "+h.estado,card);el("p",h.observacion,card);el("small","Referencias: "+h.referencias.join(", "),card);const propuestas=prepararPropuesta(h,d,proyecto);if(propuestas.length){const agregar=el("button","Añadir "+propuestas.length+" candidato(s) a planilla",card);agregar.type="button";const firmaActual=JSON.stringify(d);agregar.onclick=()=>{try{if(!vigente()||firmaActual!==JSON.stringify(datos()))throw Error("Proyecto cambiado o periodo finalizado.");const n=incorporar(proyecto,propuestas);estado.textContent=n+" fila(s) nuevas pendientes de validar. Abre Arquitectura o Estructuras.";agregar.disabled=true;}catch(e){estado.textContent=e.message;}};}}
+ estado.textContent=hs.length+" observaciones importadas manualmente. Referencias comprobadas; contenido pendiente de revisión. Las propuestas requieren incorporación y validación manual.";
  }catch(e){estado.textContent=e.message;}};
- b.onclick=async()=>{resultados.replaceChildren();try{if(!vigente())throw Error("Periodo educativo finalizado.");const d=datos();if(!token.value)throw Error("Introduce el token privado configurado en Vercel.");if(!confirm("¿Autorizar el envío de "+d.length+" referencias seleccionadas a OpenAI para análisis?"))return;b.disabled=true;estado.textContent="Analizando referencias…";const rev=[proyecto.arq.revision,proyecto.est.revision,proyecto.arq.lector.unidadConfirmada,proyecto.est.lector.unidadConfirmada];const r=await fetch("/api/analizar",{method:"POST",headers:{"Content-Type":"application/json","x-metra-token":token.value},body:JSON.stringify({evidencias:d,tarea:tarea.value})});token.value="";const j=await r.json();if(!r.ok)throw Error(j.error||"Error de análisis");if(rev[0]!==proyecto.arq.revision||rev[1]!==proyecto.est.revision||rev[2]!==proyecto.arq.lector?.unidadConfirmada||rev[3]!==proyecto.est.lector?.unidadConfirmada)throw Error("El proyecto cambió; repite el análisis.");estado.textContent="Análisis preliminar de "+d.length+" referencias. No modifica los metrados.";for(const h of j.hallazgos||[]){const card=el("div",null,resultados);card.style.cssText="background:white;border:1px solid #dbe4ee;padding:8px;margin:5px 0;border-radius:6px";el("strong","△ "+h.tema+" · "+h.estado,card);el("p",h.observacion,card);el("small","Referencias: "+h.referencias.join(", "),card);}}catch(e){estado.textContent=e.message;}finally{token.value="";b.disabled=false;}};
+ b.onclick=async()=>{resultados.replaceChildren();try{if(!vigente())throw Error("Periodo educativo finalizado.");const d=datos();if(!token.value)throw Error("Introduce el token privado configurado en Vercel.");if(!confirm("¿Autorizar el envío de "+d.length+" referencias seleccionadas a OpenAI para análisis?"))return;b.disabled=true;estado.textContent="Analizando referencias…";const rev=[proyecto.arq.revision,proyecto.est.revision,proyecto.arq.lector.unidadConfirmada,proyecto.est.lector.unidadConfirmada];const r=await fetch("/api/analizar",{method:"POST",headers:{"Content-Type":"application/json","x-metra-token":token.value},body:JSON.stringify({evidencias:d,tarea:tarea.value})});token.value="";const j=await r.json();if(!r.ok)throw Error(j.error||"Error de análisis");if(rev[0]!==proyecto.arq.revision||rev[1]!==proyecto.est.revision||rev[2]!==proyecto.arq.lector?.unidadConfirmada||rev[3]!==proyecto.est.lector?.unidadConfirmada)throw Error("El proyecto cambió; repite el análisis.");estado.textContent="Análisis preliminar de "+d.length+" referencias. Las propuestas requieren incorporación y validación manual.";for(const h of j.hallazgos||[]){const card=el("div",null,resultados);card.style.cssText="background:white;border:1px solid #dbe4ee;padding:8px;margin:5px 0;border-radius:6px";el("strong","△ "+h.tema+" · "+h.estado,card);el("p",h.observacion,card);el("small","Referencias: "+h.referencias.join(", "),card);const propuestas=prepararPropuesta(h,d,proyecto);if(propuestas.length){const agregar=el("button","Añadir "+propuestas.length+" candidato(s) a planilla",card);agregar.type="button";const firmaActual=JSON.stringify(d);agregar.onclick=()=>{try{if(!vigente()||firmaActual!==JSON.stringify(datos()))throw Error("Proyecto cambiado o periodo finalizado.");const n=incorporar(proyecto,propuestas);estado.textContent=n+" fila(s) nuevas pendientes de validar. Abre Arquitectura o Estructuras.";agregar.disabled=true;}catch(e){estado.textContent=e.message;}};}}}catch(e){estado.textContent=e.message;}finally{token.value="";b.disabled=false;}};
  if(!vigente()){b.disabled=true;copiar.disabled=true;importar.disabled=true;estado.textContent="Periodo educativo finalizado.";}
 }
-window.MetraIA={evidencias,montar,validarHallazgos};
+window.MetraIA={evidencias,montar,validarHallazgos,prepararPropuesta,incorporar};
 })();
