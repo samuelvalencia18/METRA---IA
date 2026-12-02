@@ -2,7 +2,7 @@
 /* ==========================================
    METRA-IA
    MODULO DE PRESENTACIONES AUTOCAD
-   Version 3.3
+   Version 3.4
 ========================================== */
 
 (function () {
@@ -295,6 +295,7 @@
         temporal.colores = {};
 
         temporal.ajustar = function () {};
+        temporal.dibujar = function () {};
 
         const copia = Object.create(lector);
 
@@ -327,6 +328,10 @@
             super(contenedor);
 
             this.layout = layout;
+            this.canvas.style.setProperty("height", "100%", "important");
+            this.canvas.style.flex = "1 1 0";
+            this.canvas.style.minHeight = "0";
+            this.redimensionar();
 
             this.modelo = geometria(
 
@@ -667,19 +672,7 @@
 
                 ctx.clip();
 
-                ctx.fillStyle = "#ffffff";
-
-                ctx.fillRect(
-
-                    X(v.x - v.w / 2),
-
-                    Y(v.y + v.h / 2),
-
-                    v.w * s,
-
-                    v.h * s
-
-                );
+                // No cubrir una ventana previa con un rectangulo blanco.
 
                 const transformar = (x, y) => {
 
@@ -788,7 +781,7 @@
     };
 
     console.log(
-        "METRA-IA: Modulo Layout V3.3 activo."
+        "METRA-IA: Modulo Layout V3.4 activo."
     );
 
 })();
