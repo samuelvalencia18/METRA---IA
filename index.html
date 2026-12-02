@@ -29,7 +29,7 @@
 <div id="arquitectura" class="hidden"><h2>OE.3 — Arquitectura</h2><div id="avanceArq" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosArquitectura"></tbody></table><button class="exportar" id="excelArq" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaArquitectonica"></div></details></div>
 <div id="estructuras" class="hidden"><h2>OE.2 — Estructuras</h2><div id="avanceEst" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosEstructuras"></tbody></table><button class="exportar" id="excelEst" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaEstructural"></div></details></div>
 </section>
-</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.9 · Educativo hasta 31/12/2026</span></footer>
+</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.10 · Educativo hasta 31/12/2026</span></footer>
 <script src="./lector.js"></script><script src="./visor.js"></script><script src="./anotaciones.js"></script><script src="./reconocimiento.js"></script><script src="./estructuras.js"></script>
 <script src="./layouts.js"></script>
 <script src="./compatibilizacion.js"></script>
@@ -63,6 +63,26 @@ function mostrarCandidatos(tab){
  box.replaceChildren();box.classList.add("hidden");
  const res=window.MetraProyectoReal?.extraer(proyecto.arq.lector,proyecto.est.lector);
  const rows=arq?res?.vanos||[]:res?.zapatas||[];const areas=arq?superficies(L):[];
+ if(L){
+ const el=(tag,t,parent=box)=>{const x=document.createElement(tag);if(t!==null)x.textContent=t;parent.appendChild(x);return x;};
+ box.classList.remove("hidden");box.style.overflowX="auto";
+ el("h3","Detalle del metrado automático");
+ el("p",L.unidadConfirmada==="m"?"Datos extraídos del DXF; resultados preliminares sujetos a revisión.":"Unidad no confirmada en metros: no se calculan los totales.");
+ const valid=L.unidadConfirmada==="m";
+ function detalle(titulo,headers,data){if(!data.length)return;el("h4",titulo);const table=el("table",null);const head=el("thead",null,table),tr=el("tr",null,head);headers.forEach(h=>el("th",h,tr));const body=el("tbody",null,table);for(const row of data){const tr=el("tr",null,body);row.forEach(v=>el("td",String(v??"—"),tr));}}
+ const f=v=>Number.isFinite(v)?v.toFixed(3):"—";
+ if(valid&&arq){
+ for(const partida of ["Puertas","Ventanas","Mamparas"]){const rs=rows.filter(r=>r.partida===partida);if(!rs.length)continue;detalle(partida,["Código","Cant.","Ancho (m)","Altura (m)","Área (m²)"],[...rs.map(r=>[r.codigo,r.n,f(r.a),f(r.b),f(r.a*r.b*r.n)]),["TOTAL",rs.reduce((n,r)=>n+r.n,0),"","",f(rs.reduce((n,r)=>n+r.a*r.b*r.n,0))]]);}
+ detalle("Pisos: superficie parcial",["Referencia","Área (m²)"],areas.map(r=>[r.codigo,f(r.metrado)]));
+ }
+ if(valid&&!arq){
+ if(rows.length)detalle("Zapatas — concreto bruto",["Código","Cant.","L (m)","A (m)","h (m)","m³"],[...rows.map(r=>[r.codigo,r.n,f(r.a),f(r.b),f(r.c),f(r.bruto)]),["TOTAL",rows.reduce((n,r)=>n+r.n,0),"","","",f(rows.reduce((n,r)=>n+r.bruto,0))]]);
+ detalle("Columnas — sección y conteo preliminar",["Código","Cant.","b (m)","h sección (m)","Altura efectiva","Vol. (m³)"],(res?.columnas||[]).map(r=>[r.codigo,r.n,f(r.a),f(r.b),"Pendiente","—"]));
+ }
+ if(valid&&!rows.length&&!areas.length&&!(res?.columnas||[]).length)el("p","No se identificaron datos suficientes para esta planilla.");
+ el("p",arq?"Pendientes de cálculo integral: muros, pisos restantes, tarrajeos y acabados.":"Pendientes de cálculo integral: columnas, vigas, losas, acero y demás partidas.");
+ }
+
  for(const tr of tbody.rows){const td=tr.cells[2];td.classList.remove("preliminar");td.title="";if(td.textContent.endsWith(" *"))td.textContent="—";const rr=rows.filter(r=>(arq?r.partida:"Zapatas")===tr.cells[0].textContent);if(rr.length&&td.textContent==="—"&&L?.unidadConfirmada==="m"){td.textContent=(arq?rr.reduce((n,r)=>n+r.n,0):rr.reduce((n,r)=>n+r.bruto,0)).toFixed(arq?0:3);td.title="Resultado automático del cuadro DXF; "+(arq?"cantidad indicada en cuadro":"volumen bruto sin descuentos");}if(arq&&tr.cells[0].textContent==="Pisos"&&areas.length&&td.textContent==="—"){td.textContent=areas.reduce((n,r)=>n+r.metrado,0).toFixed(3)+" (parcial)";td.title="Solo recintos cerrados identificados; no representa el área total.";} }
 }
 function prepararAutomatico(){
