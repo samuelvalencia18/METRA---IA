@@ -143,7 +143,27 @@ function perfilOriginal(a,e){
 function extraer(A,E){
  const a=leer(A),e=leer(E),avisos=[];
  const real=perfilOriginal(a,e);const vanos=real.arq?real.vanos:extraerVanos(a,avisos),zapatas=real.est?real.zapatas:extraerZapatas(e,avisos),columnas=extraerColumnas(e,avisos);if(real.arq||real.est)avisos.push('Perfil de los planos originales identificado; revisar cantidades y unidades.');
- return {vanos,zapatas,columnas,avisos};
+ return {vanos,zapatas,columnas,avisos,perfilArq:real.arq,perfilEst:real.est};
+}
+function inferirUnidad(L){
+ if(!L)return null;
+ const t=leer(L),nums=t.filter(v=>NUM.test(v.t)).map(v=>Number(v.t));
+ // Comparar medidas geométricas de cotas con su texto explícito en metros, cuando existe.
+ const votos={m:0,cm:0,mm:0};
+ for(const e of L.entidades||[]){
+ if(e.tipo!=="DIMENSION")continue;
+ const texto=clean(L.valor(e,1)).replace(/\s*m$/i,"");
+ if(!NUM.test(texto))continue;
+ const real=Number(texto),medida=Number(L.valor(e,42));
+ if(real<.1||real>30||!Number.isFinite(medida)||medida<=0)continue;
+ for(const [u,f] of Object.entries({m:1,cm:.01,mm:.001}))if(Math.abs(medida*f-real)/real<.025)votos[u]++;
+ }
+ const orden=Object.entries(votos).sort((a,b)=>b[1]-a[1]);
+ if(orden[0][1]>=3&&orden[0][1]>2*orden[1][1])return orden[0][0];
+ // Perfil original: cuadros en metros y geometría del modelo en coordenadas métricas.
+ const p=perfilOriginal(t,t);
+ if((p.arq&&p.vanos.length)||(p.est&&p.zapatas.length))return "m";
+ return null;
 }
 function cargarCandidatos(p){
  const {vanos,zapatas,columnas}=extraer(p.arq?.lector,p.est?.lector);
@@ -178,5 +198,5 @@ function montar(box,p){
   msg.textContent=n+" candidatos añadidos. Abre Arquitectura y Estructuras para revisar y confirmar.";
  };
 }
-window.MetraProyectoReal={extraer,montar,cargarCandidatos};
+window.MetraProyectoReal={extraer,montar,cargarCandidatos,inferirUnidad};
 })();
