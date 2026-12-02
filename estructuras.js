@@ -365,6 +365,78 @@ class ReconocimientoEstructural {
 
     /* SIMBOLOS DE VALIDACION */
 
+
+    // Las etiquetas son referencias, nunca cantidades físicas.
+    inventarioGeometrico() {
+        const L=this.lector, etiquetas=[], rectangulos=[], cotas=[];
+        const n=(e,k)=>L.numero(e,k), v=(e,k)=>L.valor(e,k);
+        const familia=code=>code.startsWith("C")?"Columna":code.startsWith("Z")?"Zapata":"Viga";
+        const num=s=>Number(s.replace(",","."));
+        for(const e of L.entidades){
+            const id=v(e,5), capa=e.capa||v(e,8);
+            if(["TEXT","MTEXT","ATTRIB"].includes(e.tipo)){
+                const original=e.datos.filter(d=>d.codigo===1||d.codigo===3).map(d=>d.valor).join("");
+                const texto=this.normalizar(original);
+                // Aceptar únicamente dimensiones explícitas contiguas a la nomenclatura.
+                const m=texto.match(/^((?:C|Z|VP|VS|VC|V)\s*-\s*\d+[A-Z]?)\s*[:=]?\s*(?:\(\s*)?(\d+(?:[.,]\d+)?)?\s*(?:[X×]\s*(\d+(?:[.,]\d+)?))?\s*(?:[X×]\s*(\d+(?:[.,]\d+)?))?\s*(M|CM|MM)?\s*\)?$/);
+                if(!m)continue;
+                const codigo=m[1].replace(/\s/g,"");
+                const dimensiones=m[2]&&m[3]?[num(m[2]),num(m[3]),...(m[4]?[num(m[4])]:[])]:null;
+                etiquetas.push({codigo,familia:familia(codigo),dimensiones,unidad:m[5]?.toLowerCase()||null,id,capa,x:n(e,10),y:n(e,20),original});
+            }else if(e.tipo==="LWPOLYLINE"&&(n(e,70)&1)){
+                let puntos=L.obtenerVertices(e);
+                if(puntos.length===5&&Math.hypot(puntos[0].x-puntos[4].x,puntos[0].y-puntos[4].y)<1e-8)puntos=puntos.slice(0,4);
+                if(puntos.length!==4||puntos.some(p=>p.curva))continue;
+                const lados=puntos.map((p,i)=>({x:puntos[(i+1)%4].x-p.x,y:puntos[(i+1)%4].y-p.y}));
+                const d=lados.map(p=>Math.hypot(p.x,p.y));
+                if(d.some(x=>!Number.isFinite(x)||x<=0))continue;
+                if(lados.some((p,i)=>Math.abs(p.x*lados[(i+1)%4].x+p.y*lados[(i+1)%4].y)/(d[i]*d[(i+1)%4])>.005))continue;
+                if(Math.abs(d[0]-d[2])>d[0]*.005||Math.abs(d[1]-d[3])>d[1]*.005)continue;
+                const cat=this.normalizar(capa);
+                if(!/COLUM|ZAPAT|VIGA|BEAM|FOOTING|COLUMN/.test(cat))continue;
+                rectangulos.push({id,capa,familia:/ZAPAT|FOOTING/.test(cat)?"Zapata":/COLUM/.test(cat)?"Columna":"Viga",lados:[d[0],d[1]],x:puntos.reduce((s,p)=>s+p.x,0)/4,y:puntos.reduce((s,p)=>s+p.y,0)/4});
+            }else if(e.tipo==="DIMENSION"){
+                const tipo=n(e,70)&7;
+                if(![0,1].includes(tipo)||![13,23,14,24].every(k=>e.datos.some(d=>d.codigo===k)))continue;
+                const dx=n(e,14)-n(e,13),dy=n(e,24)-n(e,23);
+                const a=tipo===0?n(e,50)*Math.PI/180:Math.atan2(dy,dx);
+                const medida=Math.abs(dx*Math.cos(a)+dy*Math.sin(a));
+                if(Number.isFinite(medida)&&medida>0)cotas.push({id,capa,medida,x:(n(e,13)+n(e,14))/2,y:(n(e,23)+n(e,24))/2,texto:v(e,1)});
+            }
+        }
+        return {etiquetas,rectangulos,cotas};
+    }
+
+    mostrarInventario(panel,unidad){
+        const datos=this.inventarioGeometrico(), L=this.lector;
+        L.inventarioEstructural=datos;
+        const box=document.createElement("details");
+        box.style.cssText="background:white;padding:8px;margin:8px 0;border-radius:6px;font-size:11px";
+        panel.appendChild(box);
+        const render=()=>{
+            box.replaceChildren();
+            const h=document.createElement("summary");h.textContent="Inventario preliminar de elementos";h.style.fontWeight="bold";box.appendChild(h);
+            const f={m:1,cm:.01,mm:.001}[unidad.value];
+            const tabla=(headers,rows)=>{const t=document.createElement("table");const head=t.insertRow();for(const x of headers){const th=document.createElement("th");th.textContent=x;head.appendChild(th);}for(const row of rows){const tr=t.insertRow();for(const x of row)tr.insertCell().textContent=x;}box.appendChild(t);};
+            const nota=document.createElement("p");nota.textContent="Referencias y contornos candidatos de todo el modelo, incluidos detalles. No son cantidades de obra.";box.appendChild(nota);
+            tabla(["Elemento","Etiquetas","Contornos"],["Columna","Viga","Zapata"].map(k=>[k,datos.etiquetas.filter(e=>e.familia===k).length,datos.rectangulos.filter(e=>e.familia===k).length]));
+            const p=document.createElement("p");p.textContent=datos.cotas.length+" cotas lineales geométricas extraídas.";box.appendChild(p);
+            const refs=datos.etiquetas.filter(e=>e.dimensiones);
+            if(refs.length){
+                const title=document.createElement("strong");title.textContent="Dimensiones escritas junto al código";box.appendChild(title);
+                const grupos=new Map();
+                for(const e of refs){const k=[e.codigo,e.dimensiones.join(" × "),e.unidad||"sin unidad"].join("|");if(!grupos.has(k))grupos.set(k,e);}
+                tabla(["Código","Dimensiones","Unidad"],[...grupos.values()].slice(0,100).map(e=>[e.codigo,e.dimensiones.join(" × "),e.unidad||"Verificar"]));
+            }
+            if(datos.rectangulos.length){
+                const title=document.createElement("strong");title.textContent="Contornos rectangulares candidatos";box.appendChild(title);
+                tabla(["Tipo / ID","Lados"+(f?" (m)":" (dibujo)")],datos.rectangulos.slice(0,100).map(e=>[e.familia+" / "+(e.id||"—"),e.lados.map(x=>f?(x*f).toFixed(3):Number(x.toPrecision(5))).join(" × ")]));
+            }
+            const n=document.createElement("p");n.textContent="Pendiente asociar a planta, nivel y sección real; no se asignan alturas arquitectónicas sin comprobar correspondencia. Se muestran hasta 100 filas por detalle.";n.style.color="#805b10";box.appendChild(n);
+        };
+        unidad.addEventListener("change",render);render();
+    }
+
     obtenerSimbolo(estado) {
 
         const simbolos = {
@@ -743,6 +815,8 @@ class ReconocimientoEstructural {
             this.lector.unidadConfirmada || "";
 
         panel.appendChild(unidad);
+
+        this.mostrarInventario(panel, unidad);
 
         /* LEYENDA */
 
