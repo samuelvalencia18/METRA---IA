@@ -556,6 +556,61 @@ class ReconocimientoArquitectonico {
        07. SIMBOLOS DE VALIDACION
     ============================================= */
 
+
+    // Lectura de cotas lineales sin alterar la geometría original.
+    extraerDimensiones() {
+        const L=this.lector, salida=[];
+        for(const e of L.entidades) {
+            if(e.tipo!=="DIMENSION") continue;
+            const tipo=L.numero(e,70)&7;
+            if(tipo!==0&&tipo!==1) continue;
+            if(![13,23,14,24].every(k=>e.datos.some(d=>d.codigo===k))) continue;
+            const x1=L.numero(e,13),y1=L.numero(e,23),x2=L.numero(e,14),y2=L.numero(e,24);
+            const dx=x2-x1,dy=y2-y1;
+            const a=tipo===0?L.numero(e,50)*Math.PI/180:Math.atan2(dy,dx);
+            const medida=Math.abs(dx*Math.cos(a)+dy*Math.sin(a));
+            if(!Number.isFinite(medida)||medida<=0) continue;
+            salida.push({id:L.valor(e,5),x:(x1+x2)/2,y:(y1+y2)/2,x1,y1,x2,y2,medida,
+                orientacion:Math.abs(Math.cos(a))<0.1?"vertical":Math.abs(Math.sin(a))<0.1?"horizontal":"inclinada",
+                texto:L.valor(e,1),capa:e.capa});
+        }
+        return salida;
+    }
+
+    mostrarDimensiones(panel, resultado, unidad) {
+        const L=this.lector;
+        const caja=document.createElement("div");
+        caja.style.cssText="background:white;border-radius:6px;padding:8px;margin:6px 0;font-size:11px";
+        panel.appendChild(caja);
+        const cotas=this.extraerDimensiones();
+        L.dimensiones=cotas;
+        const render=()=>{
+            caja.replaceChildren();
+            const p=document.createElement("p");
+            p.style.margin="0 0 6px";
+            const u=unidad.value;
+            const f={m:1,cm:.01,mm:.001}[u];
+            p.textContent=cotas.length+" cotas lineales leídas · "+cotas.filter(c=>c.orientacion==="vertical").length+" verticales.";
+            caja.appendChild(p);
+            if(!f){const n=document.createElement("span");n.textContent="Confirma la unidad para mostrar las medidas en metros.";caja.appendChild(n);return;}
+            const verticales=cotas.filter(c=>c.orientacion==="vertical");
+            const candidatos=verticales.map(c=>{
+                const distancias=resultado.cortes.map(k=>({k,d:Math.hypot(c.x-k.x,c.y-k.y)*f})).sort((a,b)=>a.d-b.d);
+                return {...c,metros:c.medida*f,corte:distancias[0]?.k.nombre||null,distancia:distancias[0]?.d??Infinity};
+            }).filter(c=>c.metros>=1.8&&c.metros<=6&&c.corte&&c.distancia<=20).sort((a,b)=>a.distancia-b.distancia);
+            L.alturasCandidatas=candidatos;
+            const h=document.createElement("strong");
+            h.textContent="Posibles alturas próximas a cortes ("+candidatos.length+")";caja.appendChild(h);
+            const aviso=document.createElement("p");aviso.textContent="Asociación preliminar por cercanía (hasta 20 m). No distingue todavía altura libre, entrepiso o vanos. No se utiliza en metrados.";caja.appendChild(aviso);
+            if(!candidatos.length){const n=document.createElement("p");n.textContent="No se identificaron candidatos con este criterio.";caja.appendChild(n);}
+            const detalle=document.createElement("details");const s=document.createElement("summary");s.textContent="Ver cotas originales";detalle.appendChild(s);
+            const t=document.createElement("table");const head=t.insertRow();for(const v of ["Corte cercano","m","ID DXF"])head.insertCell().textContent=v;
+            for(const c of candidatos){const tr=t.insertRow();for(const v of [c.corte,c.metros.toFixed(3),c.id||"—"])tr.insertCell().textContent=v;tr.title="Texto de cota: "+(c.texto||"Automático")+" | Distancia al título: "+c.distancia.toFixed(2)+" m";}
+            detalle.appendChild(t);caja.appendChild(detalle);
+        };
+        unidad.addEventListener("change",render);render();
+    }
+
     obtenerSimbolo(estado) {
 
         const simbolos = {
@@ -1027,6 +1082,8 @@ class ReconocimientoArquitectonico {
             "Extraer y verificar alturas por nivel"
 
         );
+
+        this.mostrarDimensiones(panel, resultado, unidad);
 
         /* =========================================
            CUADRO DE ACABADOS
