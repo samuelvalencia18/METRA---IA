@@ -1,7 +1,7 @@
 /* METRA-IA: planilla arquitectónica revisable */
 (function(){
 "use strict";
-const partidas={"Muros y tabiques":"m²","Tarrajeo interior":"m²","Tarrajeo exterior":"m²","Contrapisos":"m²","Pisos":"m²","Zócalos":"m²","Contrazócalos":"m","Cielorrasos":"m²","Puertas":"und","Ventanas":"und","Pintura":"m²","Coberturas":"m²"};
+const partidas={"Muros y tabiques":"m²","Tarrajeo interior":"m²","Tarrajeo exterior":"m²","Contrapisos":"m²","Pisos":"m²","Zócalos":"m²","Contrazócalos":"m","Cielorrasos":"m²","Puertas":"und","Ventanas":"und","Mamparas":"und","Pintura":"m²","Coberturas":"m²"};
 function calcular(r){
  const u=partidas[r.partida],n=Number(r.n),a=Number(r.a),b=Number(r.b),d=Number(r.d);
  if(!u||!r.validado||!String(r.codigo||"").trim()||!String(r.nivel||"").trim()||!Number.isSafeInteger(n)||n<=0)return null;
