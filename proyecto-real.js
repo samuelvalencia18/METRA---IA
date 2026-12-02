@@ -1,7 +1,7 @@
 /* Extracción de cuadros y planta: perfil verificable vivienda original, no valores precargados. */
 (function(){
 "use strict";
-const clean=s=>String(s||"").replace(/%%[uU]/g,"").trim();
+const clean=s=>String(s||"").replace(/\\[fFcCThHwWqQaA][^;]*;/g,"").replace(/[{}]/g,"").replace(/%%[uU]/g,"").replace(/\\P/g," ").trim();
 function leer(L){return (L?.entidades||[]).filter(e=>e.tipo==="TEXT"||e.tipo==="MTEXT").map(e=>({id:L.valor(e,5).toUpperCase(),t:clean(L.valor(e,1)),x:L.numero(e,10),y:L.numero(e,20)}));}
 function extraer(A,E){
  const a=leer(A),e=leer(E),ma=new Map(a.map(t=>[t.id,t])),me=new Map(e.map(t=>[t.id,t]));
@@ -35,9 +35,22 @@ function extraer(A,E){
  }
  return {vanos,zapatas};
 }
+function cargarCandidatos(p){
+ const {vanos,zapatas}=extraer(p.arq?.lector,p.est?.lector);
+ let n=0;
+ if(p.arq?.lector?.unidadConfirmada==="m"){
+ const rows=p.filasArq||(p.filasArq=[]);
+ for(const r of vanos){if(rows.some(x=>x.fuente===r.fuente))continue;rows.push({...r,nivel:"Cuadro general (distribución por piso pendiente)",d:"",validado:false});n++;}
+ }
+ if(p.est?.lector?.unidadConfirmada==="m"){
+ const rows=p.filasMetrado||(p.filasMetrado=[]);
+ for(const r of zapatas){if(rows.some(x=>x.fuente===r.fuente))continue;rows.push({...r,nivel:"Cimentación",descuento:"",encofrado:"",validado:false});n++;}
+ }
+ return n;
+}
 function montar(box,p){
  box.replaceChildren();const el=(tag,t,parent=box)=>{const x=document.createElement(tag);if(t!==null)x.textContent=t;parent.appendChild(x);return x;};
- el("summary","Extracción del proyecto real · V4.3");const {vanos,zapatas}=extraer(p.arq?.lector,p.est?.lector);
+ el("summary","Extracción del proyecto real");const {vanos,zapatas}=extraer(p.arq?.lector,p.est?.lector);
  el("p","Perfil experimental de los cuadros originales. No se interpreta como algoritmo universal. Confirma unidades y revisa etiquetas antes de aceptar cantidades.");
  function table(title,headers,rows){el("h3",title);const tab=el("table",null);const tr=el("tr",null,tab);headers.forEach(t=>el("th",t,tr));for(const r of rows){const tr=el("tr",null,tab);r.forEach(t=>el("td",String(t),tr));}}
  if(vanos.length)table("Cuadro de vanos",["Código","A","H","N","Área"],vanos.map(r=>[r.codigo,r.a,r.b,r.n,r.area.toFixed(3)]));
@@ -47,11 +60,9 @@ function montar(box,p){
  const msg=el("p","");
  btn.onclick=()=>{
  if(p.arq?.lector?.unidadConfirmada!=="m"||p.est?.lector?.unidadConfirmada!=="m"){msg.textContent="Confirma metros en ambos planos tras revisar las cotas.";return;}
- const ar=p.filasArq||(p.filasArq=[]),est=p.filasMetrado||(p.filasMetrado=[]);let n=0;
- for(const r of vanos){if(ar.some(x=>x.fuente===r.fuente))continue;ar.push({...r,nivel:"Cuadro general (distribución por piso pendiente)",d:"",validado:false});n++;}
- for(const r of zapatas){if(est.some(x=>x.fuente===r.fuente))continue;est.push({...r,nivel:"Cimentación",descuento:"",encofrado:"",validado:false});n++;}
+ const n=cargarCandidatos(p);
  msg.textContent=n+" candidatos añadidos. Abre Arquitectura y Estructuras para revisar y confirmar.";
  };
 }
-window.MetraProyectoReal={extraer,montar};
+window.MetraProyectoReal={extraer,montar,cargarCandidatos};
 })();
