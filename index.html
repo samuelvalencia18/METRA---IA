@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="METRA-IA: reconocimiento de planos y metrados de arquitectura y estructuras.">
-<meta name="robots" content="index, follow">
+<meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://metra-ia.vercel.app/">
 <title>METRA-IA | Arquitectura y Estructuras</title>
 <style>
@@ -25,15 +25,16 @@
 </section>
 <section class="card results">
 <div class="tabs" id="resultTabs"><button data-tab="validacion" class="active">Validación</button><button data-tab="arquitectura">Arquitectura</button><button data-tab="estructuras">Estructuras</button></div>
-<div id="validacion"><div class="projectstatus"><span id="estadoArq">Arquitectura: sin archivo</span><span id="estadoEst">Estructuras: sin archivo</span></div><details id="compatibilidad" style="background:#f0f7ff;padding:8px;border:1px solid #bfd7ed;border-radius:8px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:bold">Compatibilización arquitectura–estructuras</summary><div id="compatibilidadContenido"></div></details><div id="validacionArq" class="validation"><p class="aviso">Carga el plano arquitectónico.</p></div><div id="validacionEst" class="validation hidden"><p class="aviso">Carga el plano estructural.</p></div></div>
+<div id="validacion"><div class="projectstatus"><span id="estadoArq">Arquitectura: sin archivo</span><span id="estadoEst">Estructuras: sin archivo</span></div><details id="compatibilidad" style="background:#f0f7ff;padding:8px;border:1px solid #bfd7ed;border-radius:8px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:bold">Compatibilización arquitectura–estructuras</summary><div id="compatibilidadContenido"></div></details><details id="panelIA" style="background:#f0f7ff;border:1px solid #bfd7ed;border-radius:8px;padding:8px;margin-bottom:10px"></details><div id="validacionArq" class="validation"><p class="aviso">Carga el plano arquitectónico.</p></div><div id="validacionEst" class="validation hidden"><p class="aviso">Carga el plano estructural.</p></div></div>
 <div id="arquitectura" class="hidden"><h2>OE.3 — Arquitectura</h2><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosArquitectura"></tbody></table><p class="aviso">Motor de metrados pendiente de implementación.</p><button class="exportar" disabled>Exportar arquitectura a Excel</button></div>
 <div id="estructuras" class="hidden"><h2>OE.2 — Estructuras</h2><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosEstructuras"></tbody></table><div id="planillaEstructural"></div><button class="exportar" disabled>Exportar estructuras a Excel</button></div>
 </section>
-</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V3.8</span></footer>
+</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.0 · Educativo hasta 31/12/2026</span></footer>
 <script src="./lector.js"></script><script src="./visor.js"></script><script src="./anotaciones.js"></script><script src="./reconocimiento.js"></script><script src="./estructuras.js"></script>
 <script src="./layouts.js"></script>
 <script src="./compatibilizacion.js"></script>
 <script src="./metrados.js"></script>
+<script src="./ia.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -67,6 +68,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
 visor.addEventListener('dragover',e=>{e.preventDefault();visor.classList.add('drag');});visor.addEventListener('dragleave',()=>visor.classList.remove('drag'));visor.addEventListener('drop',e=>{e.preventDefault();visor.classList.remove('drag');if(e.dataTransfer.files.length===1)cargar(activo,e.dataTransfer.files[0]);else if(e.dataTransfer.files.length)$('estado').textContent='Arrastra un archivo por especialidad o utiliza los dos botones de carga.';});
 window.addEventListener('beforeunload',()=>{for(const s of Object.values(proyecto))if(s.url)URL.revokeObjectURL(s.url);});
 document.getElementById("validacion").addEventListener("change",()=>{actualizarCompatibilidad();for(const row of proyecto.filasMetrado||[])row.validado=false;proyecto.metradosParciales=[];for(const tr of $("resultadosEstructuras").rows)tr.cells[2].textContent="—";});
+if(window.MetraIA)MetraIA.montar($("panelIA"),proyecto);
 resumen();
 </script>
 </body>
