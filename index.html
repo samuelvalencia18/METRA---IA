@@ -25,13 +25,14 @@
 </section>
 <section class="card results">
 <div class="tabs" id="resultTabs"><button data-tab="validacion" class="active">Validación</button><button data-tab="arquitectura">Arquitectura</button><button data-tab="estructuras">Estructuras</button></div>
-<div id="validacion"><div class="projectstatus"><span id="estadoArq">Arquitectura: sin archivo</span><span id="estadoEst">Estructuras: sin archivo</span></div><div id="validacionArq" class="validation"><p class="aviso">Carga el plano arquitectónico.</p></div><div id="validacionEst" class="validation hidden"><p class="aviso">Carga el plano estructural.</p></div></div>
+<div id="validacion"><div class="projectstatus"><span id="estadoArq">Arquitectura: sin archivo</span><span id="estadoEst">Estructuras: sin archivo</span></div><details id="compatibilidad" style="background:#f0f7ff;padding:8px;border:1px solid #bfd7ed;border-radius:8px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:bold">Compatibilización arquitectura–estructuras</summary><div id="compatibilidadContenido"></div></details><div id="validacionArq" class="validation"><p class="aviso">Carga el plano arquitectónico.</p></div><div id="validacionEst" class="validation hidden"><p class="aviso">Carga el plano estructural.</p></div></div>
 <div id="arquitectura" class="hidden"><h2>OE.3 — Arquitectura</h2><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosArquitectura"></tbody></table><p class="aviso">Motor de metrados pendiente de implementación.</p><button class="exportar" disabled>Exportar arquitectura a Excel</button></div>
 <div id="estructuras" class="hidden"><h2>OE.2 — Estructuras</h2><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosEstructuras"></tbody></table><p class="aviso">Motor de metrados pendiente de implementación.</p><button class="exportar" disabled>Exportar estructuras a Excel</button></div>
 </section>
-</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V3.2</span></footer>
+</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V3.6</span></footer>
 <script src="./lector.js"></script><script src="./visor.js"></script><script src="./anotaciones.js"></script><script src="./reconocimiento.js"></script><script src="./estructuras.js"></script>
 <script src="./layouts.js"></script>
+<script src="./compatibilizacion.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -44,7 +45,8 @@ function tabla(id,partidas){for(const [nombre,unidad] of partidas){const r=$(id)
 tabla('resultadosArquitectura',[['Muros y tabiques','m²'],['Tarrajeo interior','m²'],['Tarrajeo exterior','m²'],['Contrapisos','m²'],['Pisos','m²'],['Zócalos','m²'],['Contrazócalos','m'],['Cielorrasos','m²'],['Puertas','und'],['Ventanas','und'],['Pintura','m²'],['Coberturas','m²']]);
 tabla('resultadosEstructuras',[['Excavaciones','m³'],['Rellenos','m³'],['Eliminación de material','m³'],['Solados','m²'],['Cimientos corridos','m³'],['Sobrecimientos','m³'],['Zapatas','m³'],['Vigas de cimentación','m³'],['Columnas','m³'],['Placas','m³'],['Vigas','m³'],['Losas aligeradas','m³'],['Losas macizas','m³'],['Escaleras','m³'],['Encofrado','m²'],['Acero de refuerzo','kg'],['Ladrillos de techo','und']]);
 function aviso(tipo,texto){const p=document.createElement('p');p.className='aviso';p.textContent=texto;paneles[tipo].replaceChildren(p);}
-function resumen(){let n=0;for(const [tipo,s] of Object.entries(proyecto)){const arq=tipo==='arq', nombre=arq?'Arquitectura':'Estructuras';const sufijo=arq?'Arq':'Est';const label=$('nombre'+sufijo);label.textContent=s.archivo?s.archivo.name:'Sin archivo';label.title=label.textContent;const e=$('estado'+sufijo);const listo=!!(s.archivo&&!s.error&&!s.cargando&&(s.lector||s.url));if(listo)n++;e.textContent=nombre+': '+(s.cargando?'procesando':s.error?'revisar archivo':listo?(s.lector?'DXF leído':'vista previa'):'sin archivo');e.classList.toggle('ready',listo);} $('contador').textContent=n+' de 2 archivos';}
+function actualizarCompatibilidad(){if(!window.MetraCompatibilizacion)return;const a=proyecto.arq,e=proyecto.est;proyecto.compatibilidad=MetraCompatibilizacion.mostrar($("compatibilidadContenido"),!a.cargando&&!a.error?a.lector:null,!e.cargando&&!e.error?e.lector:null);}
+function resumen(){let n=0;for(const [tipo,s] of Object.entries(proyecto)){const arq=tipo==='arq', nombre=arq?'Arquitectura':'Estructuras';const sufijo=arq?'Arq':'Est';const label=$('nombre'+sufijo);label.textContent=s.archivo?s.archivo.name:'Sin archivo';label.title=label.textContent;const e=$('estado'+sufijo);const listo=!!(s.archivo&&!s.error&&!s.cargando&&(s.lector||s.url));if(listo)n++;e.textContent=nombre+': '+(s.cargando?'procesando':s.error?'revisar archivo':listo?(s.lector?'DXF leído':'vista previa'):'sin archivo');e.classList.toggle('ready',listo);} $('contador').textContent=n+' de 2 archivos';actualizarCompatibilidad();}
 function cambiarTab(tab){for(const id of ['validacion','arquitectura','estructuras'])$(id).classList.toggle('hidden',id!==tab);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));}
 function mostrarActivo(){if(visorActivo){visorActivo.destruir();visorActivo=null;}visor.replaceChildren();visor.style.display='flex';const s=proyecto[activo]; mostrarLayouts(s);document.querySelectorAll('[data-plan]').forEach(b=>b.classList.toggle('active',b.dataset.plan===activo));for(const t of ['arq','est'])paneles[t].classList.toggle('hidden',t!==activo);
 if(s.cargando){visor.textContent='Procesando plano…';$('estado').textContent='Leyendo archivo.';return;}
@@ -63,6 +65,7 @@ document.querySelectorAll('[data-plan]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>cambiarTab(b.dataset.tab)));
 visor.addEventListener('dragover',e=>{e.preventDefault();visor.classList.add('drag');});visor.addEventListener('dragleave',()=>visor.classList.remove('drag'));visor.addEventListener('drop',e=>{e.preventDefault();visor.classList.remove('drag');if(e.dataTransfer.files.length===1)cargar(activo,e.dataTransfer.files[0]);else if(e.dataTransfer.files.length)$('estado').textContent='Arrastra un archivo por especialidad o utiliza los dos botones de carga.';});
 window.addEventListener('beforeunload',()=>{for(const s of Object.values(proyecto))if(s.url)URL.revokeObjectURL(s.url);});
+document.getElementById("validacion").addEventListener("change",actualizarCompatibilidad);
 resumen();
 </script>
 </body>
