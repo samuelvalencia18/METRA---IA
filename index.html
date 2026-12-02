@@ -17,7 +17,7 @@
 <section class="card toolbar">
 <label class="button" for="archivoArq">Abrir arquitectura</label><input id="archivoArq" type="file" accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg"><span class="filename" id="nombreArq">Sin archivo</span>
 <label class="button" for="archivoEst">Abrir estructuras</label><input id="archivoEst" type="file" accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg"><span class="filename" id="nombreEst">Sin archivo</span>
-<span class="count" id="contador">0 de 2 archivos</span>
+<button id="demo" type="button">Caso didáctico</button><span class="count" id="contador">0 de 2 archivos</span>
 </section>
 <section class="card viewer">
 <div class="tabs" id="planTabs"><button data-plan="arq" class="active">Plano arquitectónico</button><button data-plan="est">Plano estructural</button></div>
@@ -29,7 +29,7 @@
 <div id="arquitectura" class="hidden"><h2>OE.3 — Arquitectura</h2><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosArquitectura"></tbody></table><div id="planillaArquitectonica"></div><button class="exportar" id="excelArq" disabled>Exportar planilla general a Excel</button></div>
 <div id="estructuras" class="hidden"><h2>OE.2 — Estructuras</h2><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosEstructuras"></tbody></table><div id="planillaEstructural"></div><button class="exportar" id="excelEst" disabled>Exportar planilla general a Excel</button></div>
 </section>
-</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.1 · Educativo hasta 31/12/2026</span></footer>
+</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.2 · Educativo hasta 31/12/2026</span></footer>
 <script src="./lector.js"></script><script src="./visor.js"></script><script src="./anotaciones.js"></script><script src="./reconocimiento.js"></script><script src="./estructuras.js"></script>
 <script src="./layouts.js"></script>
 <script src="./compatibilizacion.js"></script>
@@ -43,14 +43,14 @@ const $=id=>document.getElementById(id);
 const visor=$('visor');
 const nuevoEstado=()=>({archivo:null,lector:null,url:null,error:null,cargando:false,revision:0});
 const proyecto={arq:nuevoEstado(),est:nuevoEstado()};
-let activo='arq', visorActivo=null;
+let activo='arq', visorActivo=null,cargandoDemo=false;
 const paneles={arq:$('validacionArq'),est:$('validacionEst')};
 function tabla(id,partidas){for(const [nombre,unidad] of partidas){const r=$(id).insertRow();for(const v of [nombre,unidad,'—'])r.insertCell().textContent=v;}}
 tabla('resultadosArquitectura',[['Muros y tabiques','m²'],['Tarrajeo interior','m²'],['Tarrajeo exterior','m²'],['Contrapisos','m²'],['Pisos','m²'],['Zócalos','m²'],['Contrazócalos','m'],['Cielorrasos','m²'],['Puertas','und'],['Ventanas','und'],['Pintura','m²'],['Coberturas','m²']]);
 tabla('resultadosEstructuras',[['Excavaciones','m³'],['Rellenos','m³'],['Eliminación de material','m³'],['Solados','m²'],['Cimientos corridos','m³'],['Sobrecimientos','m³'],['Zapatas','m³'],['Vigas de cimentación','m³'],['Columnas','m³'],['Placas','m³'],['Vigas','m³'],['Losas aligeradas','m³'],['Losas macizas','m³'],['Escaleras','m³'],['Encofrado','m²'],['Acero de refuerzo','kg'],['Ladrillos de techo','und']]);
 function aviso(tipo,texto){const p=document.createElement('p');p.className='aviso';p.textContent=texto;paneles[tipo].replaceChildren(p);}
 function actualizarCompatibilidad(){if(!window.MetraCompatibilizacion)return;const a=proyecto.arq,e=proyecto.est;proyecto.compatibilidad=MetraCompatibilizacion.mostrar($("compatibilidadContenido"),!a.cargando&&!a.error?a.lector:null,!e.cargando&&!e.error?e.lector:null);}
-function resumen(){let n=0;for(const [tipo,s] of Object.entries(proyecto)){const arq=tipo==='arq', nombre=arq?'Arquitectura':'Estructuras';const sufijo=arq?'Arq':'Est';const label=$('nombre'+sufijo);label.textContent=s.archivo?s.archivo.name:'Sin archivo';label.title=label.textContent;const e=$('estado'+sufijo);const listo=!!(s.archivo&&!s.error&&!s.cargando&&(s.lector||s.url));if(listo)n++;e.textContent=nombre+': '+(s.cargando?'procesando':s.error?'revisar archivo':listo?(s.lector?'DXF leído':'vista previa'):'sin archivo');e.classList.toggle('ready',listo);} $('contador').textContent=n+' de 2 archivos';actualizarCompatibilidad();}
+function resumen(){let n=0;for(const [tipo,s] of [["arq",proyecto.arq],["est",proyecto.est]]){const arq=tipo==='arq', nombre=arq?'Arquitectura':'Estructuras';const sufijo=arq?'Arq':'Est';const label=$('nombre'+sufijo);label.textContent=s.archivo?s.archivo.name:'Sin archivo';label.title=label.textContent;const e=$('estado'+sufijo);const listo=!!(s.archivo&&!s.error&&!s.cargando&&(s.lector||s.url));if(listo)n++;e.textContent=nombre+': '+(s.cargando?'procesando':s.error?'revisar archivo':listo?(s.lector?'DXF leído':'vista previa'):'sin archivo');e.classList.toggle('ready',listo);} $('contador').textContent=n+' de 2 archivos';actualizarCompatibilidad();}
 function actualizarExcel(){const ok=Boolean(proyecto.metradosArq?.length||proyecto.metradosParciales?.length);for(const id of ["excelArq","excelEst"])$(id).disabled=!ok;}
 function cambiarTab(tab){if(tab==="arquitectura"&&window.MetraArquitectura)MetraArquitectura.montar($("planillaArquitectonica"),proyecto,actualizarExcel);if(tab==="estructuras"&&window.MetraMetrados)MetraMetrados.montar($("planillaEstructural"),proyecto,actualizarExcel);for(const id of ['validacion','arquitectura','estructuras'])$(id).classList.toggle('hidden',id!==tab);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));}
 function mostrarActivo(){if(visorActivo){visorActivo.destruir();visorActivo=null;}visor.replaceChildren();visor.style.display='flex';const s=proyecto[activo]; mostrarLayouts(s);document.querySelectorAll('[data-plan]').forEach(b=>b.classList.toggle('active',b.dataset.plan===activo));for(const t of ['arq','est'])paneles[t].classList.toggle('hidden',t!==activo);
@@ -60,7 +60,7 @@ if(!s.archivo){visor.textContent='Abre el plano de '+(activo==='arq'?'arquitectu
 try{if(s.lector){const lamina=s.layouts?.find(l=>l.name===s.layout);if(lamina){visorActivo=new MetraLayouts.VisorLayout(visor,s.lector,lamina);}else{visorActivo=new VisorDXF(visor);visorActivo.cargar(s.lector);}$('estado').textContent=lamina?'Presentación '+lamina.name+' · Vista 2D preliminar.':'Modelo DXF · Usa el zoom para revisar detalles.';}else if(s.url){const el=document.createElement(s.extension==='pdf'?'iframe':'img');el.src=s.url;el.title=s.archivo.name;if(el.tagName==='IMG')el.alt='Plano del proyecto';visor.appendChild(el);$('estado').textContent='Vista previa; reconocimiento automático no disponible para este formato.';}}catch(e){if(visorActivo){visorActivo.destruir();visorActivo=null;}visor.style.display='flex';visor.textContent='Error del visor: '+e.message;$('estado').textContent='No se pudo dibujar el plano.';console.error(e);}}
 function mostrarLayouts(s){const bar=$('layoutTabs');bar.replaceChildren();bar.classList.toggle('hidden',!s.layouts?.length);if(!s.layouts?.length)return;for(const l of s.layouts){const b=document.createElement('button');b.textContent=l.name;b.classList.toggle('active',s.layout===l.name);b.onclick=()=>{s.layout=l.name;mostrarActivo();};bar.appendChild(b);}}
 function seleccionar(tipo){activo=tipo;cambiarTab('validacion');mostrarActivo();}
-async function cargar(tipo,file){if(!file)return;const s=proyecto[tipo];const revision=++s.revision;proyecto.filasMetrado=[];proyecto.metradosParciales=[];proyecto.filasArq=[];proyecto.metradosArq=[];for(const tr of $("resultadosArquitectura").rows)tr.cells[2].textContent="—";actualizarExcel();for(const tr of $("resultadosEstructuras").rows)tr.cells[2].textContent="—";if(s.url)URL.revokeObjectURL(s.url);Object.assign(s,{archivo:file,lector:null,url:null,error:null,cargando:true,layouts:[],layout:null,extension:file.name.split('.').pop().toLowerCase()});aviso(tipo,'Analizando archivo…');seleccionar(tipo);resumen();
+async function cargar(tipo,file){if(!file)return;if(!cargandoDemo){proyecto.demo=false;$("demo").textContent="Caso didáctico";}const s=proyecto[tipo];const revision=++s.revision;proyecto.filasMetrado=[];proyecto.metradosParciales=[];proyecto.filasArq=[];proyecto.metradosArq=[];for(const tr of $("resultadosArquitectura").rows)tr.cells[2].textContent="—";actualizarExcel();for(const tr of $("resultadosEstructuras").rows)tr.cells[2].textContent="—";if(s.url)URL.revokeObjectURL(s.url);Object.assign(s,{archivo:file,lector:null,url:null,error:null,cargando:true,layouts:[],layout:null,extension:file.name.split('.').pop().toLowerCase()});aviso(tipo,'Analizando archivo…');seleccionar(tipo);resumen();
 try{if(s.extension==='dxf'){if(typeof LectorDXF==='undefined')throw new Error('No se cargó lector.js.');const lector=new LectorDXF();const datos=await lector.cargarArchivo(file);if(revision!==s.revision)return;if(!datos.totalEntidades)throw new Error('DXF sin entidades compatibles.');s.lector=lector;try{const texto=await file.text();if(revision!==s.revision)return;s.layouts=MetraLayouts.leer(texto);lector.presentaciones=s.layouts;s.layout=s.layouts[0]?.name||null;}catch(e){console.warn('Layouts:',e);}paneles[tipo].replaceChildren();try{const modulo=tipo==='arq'?new ReconocimientoArquitectonico(lector):new ReconocimientoEstructural(lector);modulo.mostrar(paneles[tipo]);if(tipo==="arq"){const b=$("generarMetrados");if(b){b.disabled=false;b.style.opacity="1";b.style.cursor="pointer";b.textContent="Abrir planilla de metrados";b.onclick=()=>cambiarTab("arquitectura");}}if(tipo==="est"){const b=document.getElementById("generarMetradosEstructuras");if(b){b.disabled=false;b.style.opacity="1";b.style.cursor="pointer";b.textContent="Abrir planilla de metrados";b.onclick=()=>cambiarTab("estructuras");}}}catch(e){aviso(tipo,'DXF leído, pero falló el reconocimiento: '+e.message);console.error(e);}}
 else if(['pdf','png','jpg','jpeg'].includes(s.extension)){s.url=URL.createObjectURL(file);aviso(tipo,'Solo visualización. Usa DXF ASCII para el reconocimiento.');}
 else if(s.extension==='dwg'){throw new Error('DWG aún no disponible. Convierte a DXF ASCII en AutoCAD.');}else{throw new Error('Formato no compatible.');}}
@@ -70,8 +70,46 @@ document.querySelectorAll('[data-plan]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>cambiarTab(b.dataset.tab)));
 visor.addEventListener('dragover',e=>{e.preventDefault();visor.classList.add('drag');});visor.addEventListener('dragleave',()=>visor.classList.remove('drag'));visor.addEventListener('drop',e=>{e.preventDefault();visor.classList.remove('drag');if(e.dataTransfer.files.length===1)cargar(activo,e.dataTransfer.files[0]);else if(e.dataTransfer.files.length)$('estado').textContent='Arrastra un archivo por especialidad o utiliza los dos botones de carga.';});
 window.addEventListener('beforeunload',()=>{for(const s of Object.values(proyecto))if(s.url)URL.revokeObjectURL(s.url);});
-document.getElementById("validacion").addEventListener("change",()=>{actualizarCompatibilidad();for(const row of proyecto.filasMetrado||[])row.validado=false;proyecto.metradosParciales=[];for(const row of proyecto.filasArq||[])row.validado=false;proyecto.metradosArq=[];for(const id of ["resultadosEstructuras","resultadosArquitectura"])for(const tr of $(id).rows)tr.cells[2].textContent="—";actualizarExcel();});
+document.getElementById("validacion").addEventListener("change",e=>{if(!e.target.closest(".validation"))return;actualizarCompatibilidad();for(const row of proyecto.filasMetrado||[])row.validado=false;proyecto.metradosParciales=[];for(const row of proyecto.filasArq||[])row.validado=false;proyecto.metradosArq=[];for(const id of ["resultadosEstructuras","resultadosArquitectura"])for(const tr of $(id).rows)tr.cells[2].textContent="—";actualizarExcel();});
 for(const id of ["excelArq","excelEst"])$(id).onclick=()=>MetraExportar.descargar(proyecto);
+
+function demoDXF(tipo){
+ const p=[];const put=(...a)=>p.push(...a);let id=16;
+ const entity=(t,l,...a)=>put(0,t,5,(id++).toString(16),8,l,...a);
+ const line=(l,x,y,X,Y)=>entity("LINE",l,10,x,20,y,11,X,21,Y);
+ const rect=(l,x,y,w,h)=>entity("LWPOLYLINE",l,90,4,70,1,10,x,20,y,10,x+w,20,y,10,x+w,20,y+h,10,x,20,y+h);
+ const txt=(l,x,y,t)=>entity("TEXT",l,10,x,20,y,40,.22,1,t);
+ put(0,"SECTION",2,"HEADER",9,"$ACADVER",1,"AC1015",9,"$INSUNITS",70,6,0,"ENDSEC",0,"SECTION",2,"ENTITIES");
+ if(tipo==="arq"){
+ txt("TEXTOS",0,-.6,"PRIMER PISO");txt("TEXTOS",0,5.2,"CASO SIMULADO");
+ rect("MUROS",0,0,6,4);rect("MUROS",.15,.15,5.7,3.7);rect("PISOS",.15,.15,5.7,3.7);
+ line("MUROS",3,0,3,4);line("MUROS",3.15,0,3.15,4);
+ txt("TEXTOS",.6,2,"AMBIENTE 1");txt("TEXTOS",3.6,2,"AMBIENTE 2");
+ txt("TEXTOS",0,7,"CORTE A-A");line("MUROS",0,8,0,10.8);line("MUROS",6,8,6,10.8);line("MUROS",0,10.8,6,10.8);txt("TEXTOS",2,9.4,"H = 2.80 m");
+ }else{
+ txt("TEXTOS",0,-.6,"PLANTA DE COLUMNAS");txt("TEXTOS",0,5.2,"CASO SIMULADO");
+ for(const [x,y] of [[0,0],[5.75,0],[0,3.75],[5.75,3.75]]){rect("COLUMNAS",x,y,.25,.25);txt("TEXTOS",x+.3,y+.3,"C-1");}
+ line("VIGAS",.25,.125,5.75,.125);line("VIGAS",.25,3.875,5.75,3.875);
+ txt("TEXTOS",0,7,"CUADRO DE COLUMNAS");rect("COLUMNAS",0,8,.25,.25);txt("TEXTOS",.5,8,"C-1 25x25 cm");
+ }
+ put(0,"ENDSEC",0,"EOF");return new File([p.join("\n")+"\n"],"SIMULADO_"+tipo+".dxf",{type:"text/plain"});
+}
+$("demo").onclick=async()=>{
+ if(cargandoDemo)return;
+ if((proyecto.arq.archivo||proyecto.est.archivo)&&!confirm("Se reemplazarán los planos y metrados actuales por un caso simulado. ¿Continuar?"))return;
+ cargandoDemo=true;$("demo").disabled=true;
+ try{
+ await cargar("arq",demoDXF("arq"));await cargar("est",demoDXF("est"));
+ if(!proyecto.arq.lector||!proyecto.est.lector)throw Error("No se pudo leer el caso simulado.");
+ for(const k of ["arq","est"]){const s=paneles[k].querySelector("select");if(!s)throw Error("No se encontró selector de unidades.");s.value="m";s.dispatchEvent(new Event("change",{bubbles:true}));}
+ if(proyecto.arq.lector.unidadConfirmada!=="m"||proyecto.est.lector.unidadConfirmada!=="m")throw Error("No se confirmaron las unidades del ejemplo.");
+ proyecto.demo=true;
+ proyecto.filasArq=[{partida:"Muros y tabiques",codigo:"M-01",nivel:"Piso 1",fuente:"SIMULADO: muro de 3 m, sin vanos",n:1,a:3,b:2.8,d:0,validado:false},{partida:"Pisos",codigo:"P-01",nivel:"Piso 1",fuente:"SIMULADO: área rectangular interior bruta; descuento de tabique",n:1,a:5.7,b:3.7,d:.15*3.7,validado:false}];
+ proyecto.filasMetrado=[{tipo:"Columna",codigo:"C-1",nivel:"Piso 1",fuente:"SIMULADO: cuatro columnas de planta, excluye cuadro de detalle",a:.25,b:.25,c:2.8,n:4,descuento:0,encofrado:11.2,validado:false}];
+ $("demo").textContent="Caso simulado cargado";seleccionar("arq");cambiarTab("arquitectura");$("estado").textContent="CASO SIMULADO · verifica las filas y marca confirmación para exportar.";
+ }catch(e){$("estado").textContent=e.message;}finally{cargandoDemo=false;$("demo").disabled=false;}
+};
+
 if(window.MetraIA)MetraIA.montar($("panelIA"),proyecto);
 resumen();
 </script>
