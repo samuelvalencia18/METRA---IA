@@ -53,7 +53,8 @@ class VisorDXF {
         const controles = [
             ["+", () => this.zoom(1.25)],
             ["-", () => this.zoom(0.8)],
-            ["Ajustar plano", () => this.ajustar()]
+            ["Ajustar plano", () => this.ajustar()],
+            ["Seleccionar para metrar", () => {this.seleccionar=!this.seleccionar;this.canvas.style.cursor=this.seleccionar?"crosshair":"grab";if(this.onModo)this.onModo(this.seleccionar);}]
         ];
 
         controles.forEach(([texto, accion]) => {
@@ -204,6 +205,7 @@ class VisorDXF {
 
                 this.figuras.push({
                     puntos,
+                    entidad:e,
                     color,
                     capa: e.capa,
                     categoria: e.categoria
@@ -355,8 +357,8 @@ class VisorDXF {
 
         for (const figura of this.figuras) {
 
-            ctx.strokeStyle = figura.color;
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = figura.entidad===this.elegida?"#4ade80":figura.color;
+            ctx.lineWidth = figura.entidad===this.elegida?3:1;
             ctx.beginPath();
 
             figura.puntos.forEach((p, i) => {
@@ -441,7 +443,17 @@ class VisorDXF {
         this.canvas.addEventListener(
             "pointerdown", e => {
 
-                this.arrastrando = true;
+                if(this.seleccionar){
+ const r=this.canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ let best=null,min=9;
+ for(const f of this.figuras)for(let i=1;i<f.puntos.length;i++){
+ const a=f.puntos[i-1],b=f.puntos[i],ax=a.x*this.escala+this.offsetX,ay=-a.y*this.escala+this.offsetY,bx=b.x*this.escala+this.offsetX,by=-b.y*this.escala+this.offsetY,dx=bx-ax,dy=by-ay;
+ const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-ax-t*dx,y-ay-t*dy);
+ if(d<min){min=d;best=f.entidad;}
+ }
+ this.elegida=best;this.dibujar();if(this.onSeleccion)this.onSeleccion(best);return;
+ }
+ this.arrastrando = true;
 
                 this.ultimoX = e.clientX;
                 this.ultimoY = e.clientY;
@@ -476,7 +488,7 @@ class VisorDXF {
         const detener = () => {
 
             this.arrastrando = false;
-            this.canvas.style.cursor = "grab";
+            this.canvas.style.cursor = this.seleccionar?"crosshair":"grab";
         };
 
         this.canvas.addEventListener(
