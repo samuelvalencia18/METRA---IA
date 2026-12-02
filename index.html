@@ -29,7 +29,7 @@
 <div id="arquitectura" class="hidden"><h2>OE.3 — Arquitectura</h2><div id="avanceArq" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosArquitectura"></tbody></table><button class="exportar" id="excelArq" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaArquitectonica"></div></details></div>
 <div id="estructuras" class="hidden"><h2>OE.2 — Estructuras</h2><div id="avanceEst" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosEstructuras"></tbody></table><button class="exportar" id="excelEst" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaEstructural"></div></details></div>
 </section>
-</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.11 · Educativo hasta 31/12/2026</span></footer>
+</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.12 · Educativo hasta 31/12/2026</span></footer>
 <script src="./lector.js"></script><script src="./visor.js"></script><script src="./anotaciones.js"></script><script src="./reconocimiento.js"></script><script src="./estructuras.js"></script>
 <script src="./layouts.js"></script>
 <script src="./compatibilizacion.js"></script>
@@ -39,6 +39,7 @@
 <script src="./metrados-arq.js"></script>
 <script src="./exportar.js"></script>
 <script src="./proyecto-real.js"></script>
+<script src="./metra-cad.js"></script>
 <script src="./geometria.js"></script>
 <script>
 'use strict';
@@ -63,6 +64,16 @@ function mostrarCandidatos(tab){
  box.replaceChildren();box.classList.add("hidden");
  const res=window.MetraProyectoReal?.extraer(proyecto.arq.lector,proyecto.est.lector);
  const rows=arq?res?.vanos||[]:res?.zapatas||[];const areas=arq?superficies(L):[];
+ const cad=window.MetraCAD?.extraer(L)||{rows:[],errors:[]};
+ if(cad.rows.length||cad.errors.length){
+ box.classList.remove("hidden");const h=document.createElement("h3");h.textContent="Metrados CAD estandarizados";box.appendChild(h);
+ const table=document.createElement("table");box.appendChild(table);
+ for(const row of [["Partida","Código","Nivel","Metrado","Unidad"],...cad.rows.map(r=>[r.partida,r.codigo,r.nivel,r.metrado.toFixed(3),r.unidad])]){const tr=table.insertRow();for(const x of row)tr.insertCell().textContent=x;}
+ for(const x of cad.errors){const p=document.createElement("p");p.textContent=x;box.appendChild(p);}
+ const b=document.createElement("button");b.textContent="Descargar Excel CAD estandarizado";b.onclick=()=>MetraExportar.descargarCAD(proyecto);box.appendChild(b);
+ return;
+ }
+
  if(L){
  const el=(tag,t,parent=box)=>{const x=document.createElement(tag);if(t!==null)x.textContent=t;parent.appendChild(x);return x;};
  box.classList.remove("hidden");box.style.overflowX="auto";
