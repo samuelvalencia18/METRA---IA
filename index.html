@@ -29,7 +29,7 @@
 <div id="arquitectura" class="hidden"><h2>OE.3 — Arquitectura</h2><div id="avanceArq" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosArquitectura"></tbody></table><button class="exportar" id="excelArq" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaArquitectonica"></div></details></div>
 <div id="estructuras" class="hidden"><h2>OE.2 — Estructuras</h2><div id="avanceEst" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosEstructuras"></tbody></table><button class="exportar" id="excelEst" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaEstructural"></div></details></div>
 </section>
-</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.13 · Educativo hasta 31/12/2026</span></footer>
+</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.14 · Educativo hasta 31/12/2026</span></footer>
 <script src="./lector.js"></script><script src="./visor.js"></script><script src="./anotaciones.js"></script><script src="./reconocimiento.js"></script><script src="./estructuras.js"></script>
 <script src="./layouts.js"></script>
 <script src="./compatibilizacion.js"></script>
@@ -40,6 +40,7 @@
 <script src="./exportar.js"></script>
 <script src="./proyecto-real.js"></script>
 <script src="./metra-cad.js"></script>
+<script src="./colectivo.js"></script>
 <script src="./geometria.js"></script>
 <script>
 'use strict';
@@ -56,7 +57,7 @@ function aviso(tipo,texto){const p=document.createElement('p');p.className='avis
 function seguro(nombre,fn){try{return fn();}catch(e){console.error(nombre,e);const x=$("estado");if(x)x.textContent=nombre+": "+e.message;return null;}}
 function actualizarCompatibilidad(){if(!window.MetraCompatibilizacion)return;const a=proyecto.arq,e=proyecto.est;proyecto.compatibilidad=seguro("Compatibilización",()=>MetraCompatibilizacion.mostrar($("compatibilidadContenido"),!a.cargando&&!a.error?a.lector:null,!e.cargando&&!e.error?e.lector:null));}
 function resumen(){let n=0;for(const [tipo,s] of [["arq",proyecto.arq],["est",proyecto.est]]){const arq=tipo==='arq', nombre=arq?'Arquitectura':'Estructuras';const sufijo=arq?'Arq':'Est';const label=$('nombre'+sufijo);label.textContent=s.archivo?s.archivo.name:'Sin archivo';label.title=label.textContent;const e=$('estado'+sufijo);const listo=!!(s.archivo&&!s.error&&!s.cargando&&(s.lector||s.url));if(listo)n++;e.textContent=nombre+': '+(s.cargando?'procesando':s.error?'revisar archivo':listo?(s.lector?'DXF leído':'vista previa'):'sin archivo');e.classList.toggle('ready',listo);} $('contador').textContent=n+' de 2 archivos';actualizarCompatibilidad();if(window.MetraProyectoReal)seguro("Extracción de cuadros",()=>MetraProyectoReal.montar($("proyectoReal"),proyecto));}
-function actualizarExcel(){const ok=Boolean(proyecto.metradosArq?.length||proyecto.metradosParciales?.length||proyecto.arq.lector?.unidadConfirmada==="m"&&MetraProyectoReal.extraer(proyecto.arq.lector,null).vanos.length||proyecto.est.lector?.unidadConfirmada==="m"&&MetraProyectoReal.extraer(null,proyecto.est.lector).zapatas.length);for(const id of ["excelArq","excelEst"])$(id).disabled=!ok;}
+function actualizarExcel(){const ok=Boolean(window.MetraColectivo?.filas(proyecto).length||proyecto.metradosArq?.length||proyecto.metradosParciales?.length||proyecto.arq.lector?.unidadConfirmada==="m"&&MetraProyectoReal.extraer(proyecto.arq.lector,null).vanos.length||proyecto.est.lector?.unidadConfirmada==="m"&&MetraProyectoReal.extraer(null,proyecto.est.lector).zapatas.length);for(const id of ["excelArq","excelEst"])$(id).disabled=!ok;}
 function superficies(L){if(!L||!window.MetraGeometria)return [];if(L._superficiesUnidad!==L.unidadConfirmada){L._superficies=MetraGeometria.extraer(L);L._superficiesUnidad=L.unidadConfirmada;}return L._superficies||[];}
 function mostrarCandidatos(tab){
  if(tab!=="arquitectura"&&tab!=="estructuras")return;
@@ -93,7 +94,20 @@ function mostrarCandidatos(tab){
  }
 
  if(rows.length)detalle("Zapatas — concreto bruto",["Código","Cant.","L (m)","A (m)","h (m)","m³"],[...rows.map(r=>[r.codigo,r.n,f(r.a),f(r.b),f(r.c),f(r.bruto)]),["TOTAL",rows.reduce((n,r)=>n+r.n,0),"","","",f(rows.reduce((n,r)=>n+r.bruto,0))]]);
- detalle("Columnas — sección y conteo preliminar",["Código","Cant.","b (m)","h sección (m)","Altura efectiva","Vol. (m³)"],(res?.columnas||[]).map(r=>[r.codigo,r.n,f(r.a),f(r.b),"Pendiente","—"]));
+ if(res?.columnas?.length){
+ const saved=L.metraColumnas;
+ el("h3","Metrado colectivo de columnas");
+ el("p","Conteo preliminar de una planta detectada. Confirma que corresponde al nivel elegido; no multiplica por todos los pisos.");
+ const label1=el("label","Nivel de la planta: ");const nivel=el("input",null,label1);nivel.placeholder="Ej. Primer piso";nivel.value=saved?.nivel||"";nivel.style.width="100%";
+ const label2=el("label","Altura efectiva común (m): ");const altura=el("input",null,label2);altura.type="number";altura.min="0.01";altura.step="0.01";altura.value=saved?.h||"";altura.style.width="100%";
+ const label3=el("label","");const caras=el("input",null,label3);caras.type="checkbox";caras.checked=saved?.caras===4;label3.appendChild(document.createTextNode(" Confirmo encofrado de cuatro caras completas, sin descuentos."));
+ const msg=el("p","");
+ const btn=el("button","Calcular todas las columnas de esta planta");btn.type="button";btn.onclick=()=>{const h=Number(altura.value);if(!nivel.value.trim()||!Number.isFinite(h)||h<=0){msg.textContent="Indica nivel y altura efectiva positiva.";return;}L.metraColumnas={nivel:nivel.value.trim(),h,caras:caras.checked?4:0};mostrarCandidatos("estructuras");actualizarExcel();};
+ const clear=el("button","Borrar cálculo colectivo");clear.type="button";clear.onclick=()=>{delete L.metraColumnas;mostrarCandidatos("estructuras");actualizarExcel();};
+ const calc=MetraColectivo.filas(proyecto);
+ detalle("Columnas",["Código","Cant.","b (m)","h sección (m)","Altura (m)","Vol. (m³)","Enc. (m²)"],res.columnas.map(r=>{const q=calc.find(x=>x.fuente===r.fuente);return [r.codigo,r.n,f(r.a),f(r.b),q?f(q.c):"Pendiente",q?f(q.bruto):"—",q?f(q.encofrado):"—"];}));
+ if(calc.length){el("p","Concreto bruto de la planta: "+f(calc.reduce((s,r)=>s+r.bruto,0))+" m³. "+(saved.caras===4?"Encofrado de cuatro caras: "+f(calc.reduce((s,r)=>s+r.encofrado,0))+" m².":"Encofrado sin calcular."));el("p","Resultado condicionado a las alturas y al conteo confirmado. Exportar a Excel general.");}
+ }
  }
  if(valid&&!rows.length&&!areas.length&&!(res?.columnas||[]).length)el("p","No se identificaron datos suficientes para esta planilla.");
  el("p",arq?"Pendientes de cálculo integral: muros, pisos restantes, tarrajeos y acabados.":"Pendientes de cálculo integral: columnas, vigas, losas, acero y demás partidas.");
