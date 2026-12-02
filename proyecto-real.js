@@ -140,10 +140,21 @@ function perfilOriginal(a,e){
  }
  return {arq,est,vanos,zapatas};
 }
+function niveles(L){
+ const map=new Map();
+ for(const t of leer(L)){const m=t.t.match(/\bN\s*\.?\s*P\s*\.?\s*T\s*\.?\s*([+-])\s*(\d+(?:[.,]\d+)?)/i);if(!m)continue;const valor=Number(m[2].replace(",","."))*(m[1]==="-"?-1:1);if(!Number.isFinite(valor))continue;if(!map.has(valor))map.set(valor,[]);map.get(valor).push(t.id);}
+ return [...map].sort((a,b)=>a[0]-b[0]).map(([valor,ids])=>({valor,ids}));
+}
+function compararNiveles(A,E){
+ const arq=niveles(A),est=niveles(E);
+ const diferencias=est.filter(r=>!arq.some(a=>Math.abs(a.valor-r.valor)<.005));
+ return {arq,est,diferencias};
+}
 function extraer(A,E){
  const a=leer(A),e=leer(E),avisos=[];
  const real=perfilOriginal(a,e);const vanos=real.arq?real.vanos:extraerVanos(a,avisos),zapatas=real.est?real.zapatas:extraerZapatas(e,avisos),columnas=extraerColumnas(e,avisos);if(real.arq||real.est)avisos.push('Perfil de los planos originales identificado; revisar cantidades y unidades.');
- return {vanos,zapatas,columnas,avisos,perfilArq:real.arq,perfilEst:real.est};
+ const niveles=compararNiveles(A,E);if(niveles.arq.length&&niveles.est.length&&niveles.diferencias.length)avisos.push("Compatibilización pendiente: niveles NPT estructurales sin coincidencia exacta en arquitectura: "+niveles.diferencias.map(r=>r.valor.toFixed(2)+" m").join(", ")+". No se deduce altura efectiva de columnas de estas cotas.");
+ return {vanos,zapatas,columnas,avisos,niveles,perfilArq:real.arq,perfilEst:real.est};
 }
 function inferirUnidad(L){
  if(!L)return null;
@@ -198,5 +209,5 @@ function montar(box,p){
   msg.textContent=n+" candidatos añadidos. Abre Arquitectura y Estructuras para revisar y confirmar.";
  };
 }
-window.MetraProyectoReal={extraer,montar,cargarCandidatos,inferirUnidad};
+window.MetraProyectoReal={extraer,montar,cargarCandidatos,inferirUnidad,compararNiveles};
 })();
