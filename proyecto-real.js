@@ -48,9 +48,9 @@ function montar(box,p){
  btn.onclick=()=>{
  if(p.arq?.lector?.unidadConfirmada!=="m"||p.est?.lector?.unidadConfirmada!=="m"){msg.textContent="Confirma metros en ambos planos tras revisar las cotas.";return;}
  const ar=p.filasArq||(p.filasArq=[]),est=p.filasMetrado||(p.filasMetrado=[]);let n=0;
- for(const r of vanos){if(ar.some(x=>x.fuente===r.fuente))continue;ar.push({...r,nivel:"",d:"",validado:false});n++;}
+ for(const r of vanos){if(ar.some(x=>x.fuente===r.fuente))continue;ar.push({...r,nivel:"Cuadro general (distribución por piso pendiente)",d:"",validado:false});n++;}
  for(const r of zapatas){if(est.some(x=>x.fuente===r.fuente))continue;est.push({...r,nivel:"Cimentación",descuento:"",encofrado:"",validado:false});n++;}
- msg.textContent=n+" candidatos añadidos. Abre Arquitectura y Estructuras para revisar y confirmar. Mamparas requieren partida propia.";
+ msg.textContent=n+" candidatos añadidos. Abre Arquitectura y Estructuras para revisar y confirmar.";
  };
 }
 window.MetraProyectoReal={extraer,montar};
