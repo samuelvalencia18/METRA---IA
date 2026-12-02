@@ -611,6 +611,81 @@ class ReconocimientoArquitectonico {
         unidad.addEventListener("change",render);render();
     }
 
+
+    analizarMuros() {
+        const L=this.lector, capas=new Map();
+        for(const e of L.entidades){
+            if(!/MURO|PARED|TABIQUE|WALL/i.test(e.capa||""))continue;
+            const nombre=e.capa;
+            if(!capas.has(nombre))capas.set(nombre,{nombre,lineas:0,polilineas:0,otras:0,segmentos:[]});
+            const g=capas.get(nombre);
+            if(e.tipo==="LINE"){
+                g.lineas++;
+                const a={x:L.numero(e,10),y:L.numero(e,20)},b={x:L.numero(e,11),y:L.numero(e,21)};
+                if(Math.hypot(b.x-a.x,b.y-a.y)>0)g.segmentos.push({a,b,id:L.valor(e,5)});
+            }else if(e.tipo==="LWPOLYLINE"){
+                g.polilineas++;
+                const v=L.obtenerVertices(e), cerrado=(L.numero(e,70)&1)!==0;
+                for(let i=0;i<(cerrado?v.length:v.length-1);i++){
+                    const a=v[i],b=v[(i+1)%v.length];
+                    if(!a.curva&&Math.hypot(b.x-a.x,b.y-a.y)>0)g.segmentos.push({a,b,id:L.valor(e,5)});
+                }
+            }else g.otras++;
+        }
+        return [...capas.values()];
+    }
+
+    mostrarMuros(panel, unidad) {
+        const L=this.lector, grupos=this.analizarMuros();
+        L.geometriaMuros=grupos;
+        const caja=document.createElement("div");
+        caja.style.cssText="background:white;padding:8px;border-radius:6px;margin:6px 0;font-size:11px";
+        panel.appendChild(caja);
+        const render=()=>{
+            caja.replaceChildren();
+            const h=document.createElement("strong");h.textContent="Geometría candidata de muros";caja.appendChild(h);
+            const f={m:1,cm:.01,mm:.001}[unidad.value];
+            const p=document.createElement("p");p.textContent=grupos.length?grupos.length+" capas con nombre asociado a muros. No incluye automáticamente la capa 0.":"No hay capas identificables por nombre; requiere reconocimiento geométrico adicional.";caja.appendChild(p);
+            const t=document.createElement("table");const head=t.insertRow();for(const v of ["Capa","Líneas","Polilíneas"])head.insertCell().textContent=v;
+            for(const g of grupos){const tr=t.insertRow();for(const v of [g.nombre,g.lineas,g.polilineas])tr.insertCell().textContent=v;}
+            caja.appendChild(t);
+            const pares=[];
+            if(f){
+                for(const g of grupos){
+                    const s=g.segmentos;
+                    if(s.length>2500)continue;
+                    for(let i=0;i<s.length;i++){
+                        const a=s[i],dx=a.b.x-a.a.x,dy=a.b.y-a.a.y,len=Math.hypot(dx,dy);
+                        if(len*f<.5)continue;
+                        const ux=dx/len,uy=dy/len;
+                        for(let j=i+1;j<s.length;j++){
+                            const b=s[j],bx=b.b.x-b.a.x,by=b.b.y-b.a.y,bl=Math.hypot(bx,by);
+                            if(bl*f<.5||Math.abs(ux*by-uy*bx)/bl>.005)continue;
+                            const d1=(b.a.x-a.a.x)*(-uy)+(b.a.y-a.a.y)*ux,d2=(b.b.x-a.a.x)*(-uy)+(b.b.y-a.a.y)*ux;
+                            const e=Math.abs((d1+d2)/2)*f;
+                            if(e<.07||e>.40||Math.abs(d1-d2)*f>.01)continue;
+                            const t1=(b.a.x-a.a.x)*ux+(b.a.y-a.a.y)*uy,t2=(b.b.x-a.a.x)*ux+(b.b.y-a.a.y)*uy;
+                            const solape=Math.max(0,Math.min(len,Math.max(t1,t2))-Math.max(0,Math.min(t1,t2)))*f;
+                            if(solape<.5||solape<.6*Math.min(len,bl)*f)continue;
+                            pares.push({capa:g.nombre,espesor:e,longitud:solape,ids:[a.id,b.id]});
+                        }
+                    }
+                }
+            }
+            L.paresMurosCandidatos=pares;
+            const m=document.createElement("p");m.textContent=f?pares.length+" pares paralelos candidatos (espesor 0.07–0.40 m).":"Confirma unidades para evaluar espesores.";caja.appendChild(m);
+            if(pares.length){
+                const d=document.createElement("details"),s=document.createElement("summary");s.textContent="Ver candidatos por espesor";d.appendChild(s);
+                const bins=new Map();for(const a of pares){const k=a.espesor.toFixed(2);bins.set(k,(bins.get(k)||0)+1);}
+                const tt=document.createElement("table");const rr=tt.insertRow();for(const v of ["Espesor aprox. (m)","Pares"])rr.insertCell().textContent=v;
+                for(const [k,n] of [...bins].sort((a,b)=>Number(a[0])-Number(b[0]))){const row=tt.insertRow();row.insertCell().textContent=k;row.insertCell().textContent=n;}
+                d.appendChild(tt);caja.appendChild(d);
+            }
+            const nota=document.createElement("p");nota.style.color="#805b10";nota.textContent="Candidatos sin validar por planta; pueden incluir cortes, duplicados o detalles. No sumar como longitud de muro ni calcular áreas todavía.";caja.appendChild(nota);
+        };
+        unidad.addEventListener("change",render);render();
+    }
+
     obtenerSimbolo(estado) {
 
         const simbolos = {
@@ -1084,6 +1159,7 @@ class ReconocimientoArquitectonico {
         );
 
         this.mostrarDimensiones(panel, resultado, unidad);
+        this.mostrarMuros(panel, unidad);
 
         /* =========================================
            CUADRO DE ACABADOS
