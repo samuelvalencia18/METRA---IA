@@ -41,7 +41,7 @@ function montar(box,p,actualizar){
    el("summary",r.partida+" · "+(r.codigo||"sin código"),d);el("p",r.fuente,d);
    const u=partidas[r.partida];
    const campos=[["codigo","Identificación","text"],["nivel","Piso / ambiente","text"],["n","Cantidad","number"]];
-   if(u!=="und"){campos.push(["a","Longitud A (m)","number"]);if(u==="m²")campos.push(["b","Ancho / altura B (m)","number"]);campos.push(["d","Descuento total ("+u+")","number"]);}
+   if(u==="und"){campos.push(["a","Ancho de referencia (m)","number"],["b","Altura de referencia (m)","number"]);}if(u!=="und"){campos.push(["a","Longitud A (m)","number"]);if(u==="m²")campos.push(["b","Ancho / altura B (m)","number"]);campos.push(["d","Descuento total ("+u+")","number"]);}
    const check=el("input",undefined,d);check.type="checkbox";check.checked=!!r.validado;d.append(" Confirmo ubicación, dimensiones y ausencia de duplicidad.");
    const result=el("p","",d);
    const refrescar=()=>{const v=calcular(r);result.textContent=v===null?"Pendiente de validar":v.toFixed(3)+" "+u;publicar();};
