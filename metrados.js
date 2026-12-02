@@ -3,6 +3,18 @@
 "use strict";
 const tipos=["Columna","Viga","Zapata"];
 const factores={m:1,cm:.01,mm:.001};
+function acero(diametro,longitud,cantidad){
+ const d=Number(diametro),l=Number(longitud),n=Number(cantidad);
+ if(![d,l,n].every(x=>Number.isFinite(x)&&x>0)||!Number.isSafeInteger(n))return null;
+ return Math.PI/4*(d/1000)**2*7850*l*n;
+}
+function areaEncofrado(e,caras){
+ const a=Number(e.a),b=Number(e.b),c=Number(e.c),n=Number(e.n);
+ if(![a,b,c,n].every(x=>Number.isFinite(x)&&x>0)||!Number.isSafeInteger(n))return null;
+ // A, B, C son dimensiones ortogonales; cada grupo tiene dos caras posibles.
+ const k=caras.map(Number);if(k.length!==3||k.some(x=>!Number.isInteger(x)||x<0||x>2))return null;
+ return n*(k[0]*a*b+k[1]*a*c+k[2]*b*c);
+}
 function calcular(e){
  const a=Number(e.a),b=Number(e.b),c=Number(e.c),n=Number(e.n);
  if(!tipos.includes(e.tipo)||![a,b,c,n].every(x=>Number.isFinite(x)&&x>0)||!Number.isSafeInteger(n)||!e.validado) return null;
@@ -42,8 +54,8 @@ function montar(contenedor,proyecto,actualizar){
  const info=el("p","",contenedor);info.className="aviso";
  const tbody=document.getElementById("resultadosEstructuras");
  function publicar(rows){
-  const tot={Columnas:0,Vigas:0,Zapatas:0,Encofrado:0},cant={Columnas:0,Vigas:0,Zapatas:0,Encofrado:0};
-  for(const r of rows){const x=calcular(r);if(!x)continue;const k=r.tipo==="Columna"?"Columnas":r.tipo==="Viga"?"Vigas":"Zapatas";tot[k]+=x.concreto;cant[k]++;tot.Encofrado+=x.encofrado;cant.Encofrado++;}
+  const tot={Columnas:0,Vigas:0,Zapatas:0,Encofrado:0,"Acero de refuerzo":0},cant={Columnas:0,Vigas:0,Zapatas:0,Encofrado:0,"Acero de refuerzo":0};
+  for(const r of rows){const x=calcular(r);if(!x)continue;const k=r.tipo==="Columna"?"Columnas":r.tipo==="Viga"?"Vigas":"Zapatas";tot[k]+=x.concreto;cant[k]++;tot.Encofrado+=x.encofrado;cant.Encofrado++;for(const b of r.barras||[]){if(!b.validado)continue;const kg=acero(b.d,b.l,b.n);if(kg!==null){tot["Acero de refuerzo"]+=kg;cant["Acero de refuerzo"]++;}}}
   for(const tr of tbody?.rows||[]){const k=tr.cells[0].textContent;tr.cells[2].textContent=cant[k]?tot[k].toFixed(3):"—";}
   proyecto.metradosParciales=rows.filter(r=>calcular(r)).map(r=>({...r,...calcular(r)}));
   info.textContent="Metrado parcial: "+proyecto.metradosParciales.length+" filas confirmadas. No representa el total del proyecto.";
@@ -73,7 +85,28 @@ function montar(contenedor,proyecto,actualizar){
    const inp=(key,label,type="number")=>{const lab=el("label",label,card);lab.style.cssText="display:block;margin:5px 0;font-size:11px";const x=el("input",undefined,lab);x.type=type;x.value=r[key]??"";if(type==="number"){x.min="0";x.step=key==="n"?"1":"any";}x.style.cssText="display:block;width:100%;padding:5px;border:1px solid #bfd7ed;border-radius:4px";x.addEventListener("input",()=>{r[key]=x.value;r.validado=false;chk.checked=false;refrescar();});return x;};
    inp("codigo","Código / identificación","text");inp("nivel","Nivel / ubicación física","text");
    inp("a","Dimensión A (m): ancho");inp("b",r.tipo==="Viga"?"Dimensión B (m): peralte":"Dimensión B (m): largo / sección");
-   inp("c",r.tipo==="Viga"?"Longitud neta (m)":"Altura / espesor (m)");inp("n","Cantidad física verificada");inp("descuento","Descuento total de concreto (m³)");inp("encofrado","Encofrado total medido (m²)");
+   inp("c",r.tipo==="Viga"?"Longitud neta (m)":"Altura / espesor (m)");inp("n","Cantidad física verificada");inp("descuento","Descuento total de concreto (m³)");const campoEnc=inp("encofrado","Encofrado total medido (m²)");
+   const form=el("details",undefined,card);el("summary","Calcular encofrado por caras",form);
+   el("p","Selecciona cuántas caras completas de cada par se encofran. Excluye superficies contra terreno, apoyos y juntas; corrige manualmente si las caras son parciales.",form);
+   const caras=["A × B","A × C","B × C"].map(t=>{const lab=el("label",t+" ",form);lab.style.display="block";const s=el("select",undefined,lab);for(const n of [0,1,2]){const o=el("option",String(n),s);o.value=String(n);}s.value="";return s;});
+   const aplicar=el("button","Calcular área de caras",form);aplicar.type="button";aplicar.onclick=()=>{if(caras.some(s=>s.value===""))return;const x=areaEncofrado(r,caras.map(s=>s.value));if(x===null)return;campoEnc.value=String(x);campoEnc.dispatchEvent(new Event("input",{bubbles:true}));};
+   const ref=el("details",undefined,card);el("summary","Acero de refuerzo",ref);
+   el("p","Longitud desarrollada por barra, incluidos ganchos y traslapes cuando correspondan. Cantidad total de barras de esta fila (no por elemento).",ref);
+   const barras=r.barras||(r.barras=[]);
+   const zona=el("div",undefined,ref);
+   function pintarBarras(){zona.replaceChildren();barras.forEach((b,j)=>{
+     const div=el("div",undefined,zona);div.style.cssText="border-top:1px solid #d5e0eb;padding:6px 0";
+     const resB=el("p","",div);
+     const check=el("input",undefined,div);check.type="checkbox";check.checked=!!b.validado;div.append(" Verificado según detalle estructural");
+     const actualizarB=()=>{const kg=acero(b.d,b.l,b.n);resB.textContent=kg===null?"Datos de barra incompletos":kg.toFixed(3)+" kg teóricos";publicar(rows);};
+     for(const [key,label] of [["detalle","Marca / detalle"],["d","Diámetro (mm)"],["l","Longitud por barra (m)"],["n","Número total de barras"]]){
+      const lab=el("label",label,div);lab.style.display="block";const x=el("input",undefined,lab);x.type=key==="detalle"?"text":"number";x.step="any";x.value=b[key]??"";x.style.width="100%";x.oninput=()=>{b[key]=x.value;b.validado=false;check.checked=false;actualizarB();};
+     }
+     check.onchange=()=>{b.validado=check.checked&&!!String(b.detalle||"").trim()&&acero(b.d,b.l,b.n)!==null;check.checked=b.validado;actualizarB();};
+     const q=el("button","Quitar barra",div);q.type="button";q.onclick=()=>{barras.splice(j,1);pintarBarras();publicar(rows);};
+     const kg=acero(b.d,b.l,b.n);resB.textContent=kg===null?"Datos de barra incompletos":kg.toFixed(3)+" kg teóricos";
+   });}
+   const nueva=el("button","Añadir grupo de barras",ref);nueva.type="button";nueva.onclick=()=>{barras.push({detalle:"",d:"",l:"",n:"",validado:false});pintarBarras();};pintarBarras();
    const lab=el("label",undefined,card);const chk=el("input",undefined,lab);chk.type="checkbox";chk.checked=!!r.validado;lab.append(" Confirmo dimensiones, ubicación, cantidad y ausencia de duplicidad.");
    const res=el("p","",card);
    function refrescar(){const x=calcular(r);res.textContent=x?"Concreto: "+x.concreto.toFixed(3)+" m³ · Encofrado: "+x.encofrado.toFixed(3)+" m²":"Pendiente de confirmación y datos completos.";publicar(rows);}
@@ -87,5 +120,5 @@ function montar(contenedor,proyecto,actualizar){
  manual.onclick=()=>{const tipo=prompt("Tipo: Columna, Viga o Zapata","Columna");if(!tipos.includes(tipo))return;rows.push({tipo,codigo:"",nivel:"",fuente:"Ingreso manual verificado por usuario",a:"",b:"",c:"",n:"",descuento:"",encofrado:"",validado:false});dibujar();};
  dibujar();
 }
-window.MetraMetrados={calcular,sugerencias,montar};
+window.MetraMetrados={calcular,sugerencias,montar,acero,areaEncofrado};
 })();
