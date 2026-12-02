@@ -110,9 +110,39 @@ function extraerColumnas(e,avisos){
  return out;
 }
 
+function perfilOriginal(a,e){
+ const vanos=[],zapatas=[];
+ const ma=new Map(a.map(v=>[v.id,v])),me=new Map(e.map(v=>[v.id,v]));
+ const anclas=["164F5","1650E","165E5","16693"];
+ const arq=anclas.every(id=>ma.has(id)&&/CUADRO DE VANOS/i.test(ma.get(id).t));
+ const est=me.has("26BEC")&&/CUADRO DE ZAPATAS/i.test(me.get("26BEC").t)&&me.has("73E0");
+ if(arq){
+ for(const [partida,pref] of [["Puertas","P-"],["Ventanas","VB-"],["Ventanas","VA-"],["Mamparas","M-"]]){
+ for(const t of a.filter(t=>t.t.startsWith(pref)&&/^(P|VB|VA|M)-\d+$/.test(t.t)&&t.x>50.8&&t.x<51.6&&t.y>3.5&&t.y<24)){
+ const xs=pref==="VB-"||pref==="VA-"?[52.93,53.92,55.1]:[52.4,53.45,54.62];
+ const nums=xs.map(x=>a.filter(v=>Math.abs(v.y-t.y)<.08&&Math.abs(v.x-x)<.23&&NUM.test(v.t)).sort((u,v)=>Math.abs(u.x-x)-Math.abs(v.x-x))[0]);
+ if(nums.some(v=>!v))continue;
+ const [w,h,n]=nums.map(v=>Number(v.t));if(!(w>0&&h>0&&Number.isSafeInteger(n)&&n>0))continue;
+ vanos.push({partida,codigo:t.t,a:w,b:h,n,area:w*h*n,fuente:"Cuadro de vanos DXF "+[t,...nums].map(v=>v.id).join(", ")});
+ }
+ }
+ }
+ if(est){
+ for(const t of e.filter(t=>/^Z-[1-5]$/.test(t.t)&&t.x>-757&&t.x<-756.4&&t.y>239.8&&t.y<241.1)){
+ const dims=e.find(v=>Math.abs(v.y-t.y)<.07&&v.x>-756&&v.x<-755.5&&DIMS.test(v.t));
+ const h=e.find(v=>Math.abs(v.y-t.y)<.07&&v.x>-753.5&&v.x<-753.1&&NUM.test(v.t));
+ if(!dims||!h)continue;
+ const [,A,B]=dims.t.match(DIMS),a=Number(A),b=Number(B),c=Number(h.t);
+ const etiquetas=e.filter(v=>v.t===t.t&&v.x>-788&&v.x<-778&&v.y>235&&v.y<260);
+ if(!etiquetas.length||![a,b,c].every(v=>v>0))continue;
+ zapatas.push({tipo:"Zapata",codigo:t.t,a,b,c,n:etiquetas.length,bruto:a*b*c*etiquetas.length,fuente:"Cuadro "+[t,dims,h].map(v=>v.id).join(", ")+"; etiquetas planta "+etiquetas.map(v=>v.id).join(", ")});
+ }
+ }
+ return {arq,est,vanos,zapatas};
+}
 function extraer(A,E){
  const a=leer(A),e=leer(E),avisos=[];
- const vanos=extraerVanos(a,avisos),zapatas=extraerZapatas(e,avisos),columnas=extraerColumnas(e,avisos);
+ const real=perfilOriginal(a,e);const vanos=real.arq?real.vanos:extraerVanos(a,avisos),zapatas=real.est?real.zapatas:extraerZapatas(e,avisos),columnas=extraerColumnas(e,avisos);if(real.arq||real.est)avisos.push('Perfil de los planos originales identificado; revisar cantidades y unidades.');
  return {vanos,zapatas,columnas,avisos};
 }
 function cargarCandidatos(p){
