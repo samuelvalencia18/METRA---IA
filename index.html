@@ -29,7 +29,7 @@
 <div id="arquitectura" class="hidden"><h2>OE.3 — Arquitectura</h2><div id="avanceArq" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosArquitectura"></tbody></table><button class="exportar" id="excelArq" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaArquitectonica"></div></details></div>
 <div id="estructuras" class="hidden"><h2>OE.2 — Estructuras</h2><div id="avanceEst" class="avance"></div><table><thead><tr><th>Descripción</th><th>Und.</th><th>Metrado</th></tr></thead><tbody id="resultadosEstructuras"></tbody></table><button class="exportar" id="excelEst" disabled>Exportar metrados a Excel</button><details class="revisionTecnica"><summary>Revisión técnica opcional</summary><div id="planillaEstructural"></div></details></div>
 </section>
-</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.8 · Educativo hasta 31/12/2026</span></footer>
+</main><footer><span>METRA-IA | Ingeniería y Tecnología © 2026</span><span>V4.9 · Educativo hasta 31/12/2026</span></footer>
 <script src="./lector.js"></script><script src="./visor.js"></script><script src="./anotaciones.js"></script><script src="./reconocimiento.js"></script><script src="./estructuras.js"></script>
 <script src="./layouts.js"></script>
 <script src="./compatibilizacion.js"></script>
@@ -39,6 +39,7 @@
 <script src="./metrados-arq.js"></script>
 <script src="./exportar.js"></script>
 <script src="./proyecto-real.js"></script>
+<script src="./geometria.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -55,13 +56,14 @@ function seguro(nombre,fn){try{return fn();}catch(e){console.error(nombre,e);con
 function actualizarCompatibilidad(){if(!window.MetraCompatibilizacion)return;const a=proyecto.arq,e=proyecto.est;proyecto.compatibilidad=seguro("Compatibilización",()=>MetraCompatibilizacion.mostrar($("compatibilidadContenido"),!a.cargando&&!a.error?a.lector:null,!e.cargando&&!e.error?e.lector:null));}
 function resumen(){let n=0;for(const [tipo,s] of [["arq",proyecto.arq],["est",proyecto.est]]){const arq=tipo==='arq', nombre=arq?'Arquitectura':'Estructuras';const sufijo=arq?'Arq':'Est';const label=$('nombre'+sufijo);label.textContent=s.archivo?s.archivo.name:'Sin archivo';label.title=label.textContent;const e=$('estado'+sufijo);const listo=!!(s.archivo&&!s.error&&!s.cargando&&(s.lector||s.url));if(listo)n++;e.textContent=nombre+': '+(s.cargando?'procesando':s.error?'revisar archivo':listo?(s.lector?'DXF leído':'vista previa'):'sin archivo');e.classList.toggle('ready',listo);} $('contador').textContent=n+' de 2 archivos';actualizarCompatibilidad();if(window.MetraProyectoReal)seguro("Extracción de cuadros",()=>MetraProyectoReal.montar($("proyectoReal"),proyecto));}
 function actualizarExcel(){const ok=Boolean(proyecto.metradosArq?.length||proyecto.metradosParciales?.length||proyecto.arq.lector?.unidadConfirmada==="m"&&MetraProyectoReal.extraer(proyecto.arq.lector,null).vanos.length||proyecto.est.lector?.unidadConfirmada==="m"&&MetraProyectoReal.extraer(null,proyecto.est.lector).zapatas.length);for(const id of ["excelArq","excelEst"])$(id).disabled=!ok;}
+function superficies(L){if(!L||!window.MetraGeometria)return [];if(L._superficiesUnidad!==L.unidadConfirmada){L._superficies=MetraGeometria.extraer(L);L._superficiesUnidad=L.unidadConfirmada;}return L._superficies||[];}
 function mostrarCandidatos(tab){
  if(tab!=="arquitectura"&&tab!=="estructuras")return;
  const arq=tab==="arquitectura",L=proyecto[arq?"arq":"est"].lector,box=$(arq?"avanceArq":"avanceEst"),tbody=$(arq?"resultadosArquitectura":"resultadosEstructuras");
  box.replaceChildren();box.classList.add("hidden");
  const res=window.MetraProyectoReal?.extraer(proyecto.arq.lector,proyecto.est.lector);
- const rows=arq?res?.vanos||[]:res?.zapatas||[];
- for(const tr of tbody.rows){const td=tr.cells[2];td.classList.remove("preliminar");td.title="";if(td.textContent.endsWith(" *"))td.textContent="—";const rr=rows.filter(r=>(arq?r.partida:"Zapatas")===tr.cells[0].textContent);if(rr.length&&td.textContent==="—"&&L?.unidadConfirmada==="m"){td.textContent=(arq?rr.reduce((n,r)=>n+r.n,0):rr.reduce((n,r)=>n+r.bruto,0)).toFixed(arq?0:3);td.title="Resultado automático del cuadro DXF; "+(arq?"cantidad indicada en cuadro":"volumen bruto sin descuentos");}}
+ const rows=arq?res?.vanos||[]:res?.zapatas||[];const areas=arq?superficies(L):[];
+ for(const tr of tbody.rows){const td=tr.cells[2];td.classList.remove("preliminar");td.title="";if(td.textContent.endsWith(" *"))td.textContent="—";const rr=rows.filter(r=>(arq?r.partida:"Zapatas")===tr.cells[0].textContent);if(rr.length&&td.textContent==="—"&&L?.unidadConfirmada==="m"){td.textContent=(arq?rr.reduce((n,r)=>n+r.n,0):rr.reduce((n,r)=>n+r.bruto,0)).toFixed(arq?0:3);td.title="Resultado automático del cuadro DXF; "+(arq?"cantidad indicada en cuadro":"volumen bruto sin descuentos");}if(arq&&tr.cells[0].textContent==="Pisos"&&areas.length&&td.textContent==="—"){td.textContent=areas.reduce((n,r)=>n+r.metrado,0).toFixed(3)+" (parcial)";td.title="Solo recintos cerrados identificados; no representa el área total.";} }
 }
 function prepararAutomatico(){
  if(!window.MetraProyectoReal)return;
